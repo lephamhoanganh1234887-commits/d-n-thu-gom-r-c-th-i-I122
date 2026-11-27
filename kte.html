@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-GREEN STATION – THPT CHUYÊN BÌNH LONG</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#02140E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    html, body {
+      background-color: #02140E !important;
+      color: #ECFDF5;
+      min-height: 100vh;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+    .eco-grid {
+      background-color: #02140E;
+      background-image:
+        linear-gradient(to right, rgba(16, 185, 129, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(16, 185, 129, 0.08) 1px, transparent 1px),
+        radial-gradient(circle at top left, #042F21 0%, #02140E 58%, #021017 100%);
+      background-size: 44px 44px, 44px 44px, 100% 100%;
+    }
+    .glass {
+      background: rgba(4, 47, 33, 0.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .glass-hover { transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease; }
+    .glass-hover:hover { transform: translateY(-2px); border-color: rgba(74, 222, 128, 0.75); box-shadow: 0 0 24px rgba(16, 185, 129, 0.25); }
+    @keyframes scanLine { 0% { top: 0%; opacity: 0.25; } 50% { top: 96%; opacity: 1; } 100% { top: 0%; opacity: 0.25; } }
+    .scan-laser { animation: scanLine 2.4s ease-in-out infinite; }
+    @keyframes ecoPulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.85); }
+      70% { transform: scale(1.06); box-shadow: 0 0 0 15px rgba(34, 197, 94, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    .eco-marker-pulse { width: 20px; height: 20px; border-radius: 9999px; background: #22C55E; border: 3px solid #ECFDF5; animation: ecoPulse 2s infinite; }
+    .eco-marker-paused { width: 18px; height: 18px; border-radius: 9999px; background: #F59E0B; border: 2px solid #ECFDF5; }
+    .school-pin { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; padding: 5px 11px; border-radius: 9999px; background: #ECFDF5; color: #02140E; font-weight: 800; font-size: 11px; border: 2px solid #22C55E; box-shadow: 0 0 18px rgba(74, 222, 128, 0.85); }
+    .qr-frame { padding: 12px; background: #ffffff; border-radius: 16px; border: 3px solid #10B981; box-shadow: 0 0 20px rgba(34, 197, 94, 0.35); display: inline-block; }
+    .leaflet-container { background: #0b2219; font-family: inherit; }
+    .leaflet-pane img, .leaflet-tile { max-width: none !important; max-height: none !important; }
+    .leaflet-popup-content-wrapper { background: #042F21; color: #ECFDF5; border: 1px solid #10B981; border-radius: 14px; }
+    .leaflet-popup-tip { background: #042F21; }
+  </style>
+</head>
+<body class="eco-grid">
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[9999] flex max-w-sm flex-col gap-2"></div>
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-50 border-b border-emerald-500/25 bg-[#02140E]/92 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <div class="flex cursor-pointer items-center gap-2.5" onclick="showPage('home')">
+        <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="24" r="22" stroke="#22C55E" stroke-width="2" stroke-dasharray="10 4"/>
+          <path d="M15 29C15 20 22 14 32 14C32 24 27 31 18 31" fill="#10B981" fill-opacity="0.28" stroke="#4ADE80" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M16 32L29 18" stroke="#A7F3D0" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M35 24L39 20L35 16" stroke="#22C55E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="text-sm font-extrabold tracking-wide text-emerald-300">E-GREEN STATION</div>
+          <div class="text-[10px] font-semibold tracking-widest text-emerald-400">THPT CHUYÊN BÌNH LONG</div>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-1 text-xs font-semibold md:gap-2">
+        <button onclick="showPage('home')" class="nav-btn rounded-lg bg-emerald-500/15 px-2 py-1.5 text-emerald-300" data-page="home">Trang chủ</button>
+        <button onclick="showPage('scanner')" class="nav-btn rounded-lg px-2 py-1.5 text-emerald-100/80 hover:text-emerald-300" data-page="scanner">AI Scanner</button>
+        <button onclick="showPage('multiscan')" class="nav-btn rounded-lg px-2 py-1.5 text-emerald-100/80 hover:text-emerald-300" data-page="multiscan">🤖 Multi-Scan</button>
+        <button onclick="showPage('map')" class="nav-btn rounded-lg px-2 py-1.5 text-emerald-100/80 hover:text-emerald-300" data-page="map">🗺️ Bản đồ trạm</button>
+        <button onclick="showPage('rewards')" class="nav-btn rounded-lg px-2 py-1.5 text-emerald-100/80 hover:text-emerald-300" data-page="rewards">🎁 E-Green Rewards</button>
+        <button onclick="showPage('challenge')" class="nav-btn rounded-lg px-2 py-1.5 text-emerald-100/80 hover:text-emerald-300" data-page="challenge">🏆 Green Challenge</button>
+        <button onclick="showPage('guide')" class="nav-btn rounded-lg px-2 py-1.5 text-emerald-100/80 hover:text-emerald-300" data-page="guide">Hướng dẫn</button>
+        <button onclick="showPage('analytics')" class="nav-btn rounded-lg px-2 py-1.5 text-emerald-100/80 hover:text-emerald-300" data-page="analytics">Thống kê</button>
+        <button onclick="showPage('admin')" class="nav-btn rounded-lg px-2 py-1.5 text-emerald-100/80 hover:text-emerald-300" data-page="admin">Quản trị</button>
+
+        <button onclick="openNotificationCenter()" class="relative rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-1.5 text-emerald-300 hover:bg-emerald-500/20" title="Thông báo">
+          🔔 <span id="notif-unread-badge" class="ml-0.5 hidden rounded-full bg-red-500 px-1.5 text-[10px] font-black text-white">0</span>
+        </button>
+        <button onclick="openSettingsModal()" class="rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-1.5 text-emerald-300" title="Cài đặt">⚙️</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-8">
+
+    <!-- ==================== 1. TRANG CHỦ ==================== -->
+    <section id="page-home" class="page-section space-y-10">
+      <div class="glass rounded-3xl p-8 md:p-12">
+        <div class="max-w-4xl space-y-5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-4 py-1 text-xs font-bold tracking-widest text-emerald-300">
+              E-GREEN STATION – SMART ECO & REWARDS ECOSYSTEM
+            </span>
+            <span class="rounded-full border border-emerald-400/30 bg-[#02140E]/70 px-3 py-1 text-xs font-bold text-[#A7F3D0]">
+              24 Lớp THPT Chuyên Bình Long • 15 Mức Quy Đổi
+            </span>
+          </div>
+          <h1 class="text-4xl font-black text-white md:text-6xl">SMART AI – GREEN FUTURE</h1>
+          <p class="text-lg text-[#A7F3D0]">
+            “THU GOM HÔM NAY – NHẬN THƯỞNG NGAY – KIẾN TẠO TƯƠNG LAI XANH.”<br/>
+            <span class="text-sm opacity-90">Quét AI nhận diện đa dạng vật phẩm → Nộp tại trạm → Tích Điểm Xanh / Tiền thưởng → Thi đua giữa 24 lớp Chuyên Bình Long.</span>
+          </p>
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button onclick="showPage('scanner')" class="rounded-xl bg-gradient-to-r from-emerald-500 to-green-400 px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/25 transition hover:scale-[1.02]">
+              🔍 BẮT ĐẦU NHẬN THƯỞNG NGAY!
+            </button>
+            <button onclick="showPage('challenge')" class="rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-5 py-3.5 text-sm font-bold text-emerald-200 hover:bg-emerald-500/25">
+              🏆 BẢNG XẾP HẠNG 24 LỚP
+            </button>
+            <button onclick="openRewardsTab('qr-scan')" class="rounded-xl border border-emerald-400/40 bg-white/5 px-5 py-3.5 text-sm font-bold text-emerald-200 hover:bg-emerald-500/15">
+              📷 QUÉT QR NHẬN VOUCHER
+            </button>
+            <button onclick="requestDevicePushPermission()" class="rounded-xl border border-green-400/50 bg-green-500/15 px-5 py-3.5 text-sm font-bold text-green-300 hover:bg-green-500/25">
+              🔔 BẬT THÔNG BÁO VỀ MÁY
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="glass glass-hover rounded-2xl p-6"><div class="text-2xl">📸</div><div id="home-total-analyses" class="mt-2 text-3xl font-black text-white">0</div><div class="text-sm text-[#A7F3D0]">Vật phẩm AI đã quét</div></div>
+        <div class="glass glass-hover rounded-2xl p-6"><div class="text-2xl">🏫</div><div id="home-total-classes" class="mt-2 text-3xl font-black text-white">24</div><div class="text-sm text-[#A7F3D0]">Lớp Chuyên Bình Long tham gia</div></div>
+        <div class="glass glass-hover rounded-2xl p-6"><div class="text-2xl">🌿</div><div id="home-my-gp" class="mt-2 text-3xl font-black text-emerald-400">0</div><div class="text-sm text-[#A7F3D0]">Green Points của bạn</div></div>
+        <div class="glass glass-hover rounded-2xl p-6"><div class="text-2xl">🎟️</div><div id="home-my-vouchers" class="mt-2 text-3xl font-black text-green-300">0</div><div class="text-sm text-[#A7F3D0]">Voucher khả dụng trong ví</div></div>
+      </div>
+
+      <!-- HIỂN THỊ TRỰC TIẾP DANH SÁCH 24 LỚP NGAY TRÊN TRANG CHỦ -->
+      <div class="glass rounded-3xl p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold tracking-widest text-emerald-400">DANH SÁCH THI ĐUA THPT CHUYÊN BÌNH LONG</span>
+            <h2 class="text-2xl font-black text-white">🏫 24 LỚP HỌC THAM GIA GREEN CHALLENGE</h2>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openDropoffModal()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950">+ Nộp rác cho lớp</button>
+            <button onclick="showPage('challenge')" class="rounded-xl border border-emerald-400/50 px-4 py-2 text-xs font-bold text-emerald-200">Xem bảng xếp hạng chi tiết →</button>
+          </div>
+        </div>
+        <div id="home-classes-grid" class="grid gap-4 md:grid-cols-3"></div>
+      </div>
+
+      <!-- RECYCLE MORE – GET MORE REWARDS -->
+      <div class="glass rounded-3xl p-8 space-y-6">
+        <div class="text-center">
+          <span class="text-xs font-bold tracking-widest text-emerald-400">E-GREEN REWARDS – RECYCLE TO EARN</span>
+          <h2 class="mt-1 text-3xl font-black text-white">RECYCLE MORE – GET MORE REWARDS!</h2>
+        </div>
+        <div class="grid gap-5 md:grid-cols-3">
+          <div class="glass-hover rounded-2xl border border-emerald-500/30 bg-[#02140E]/75 p-6 text-center space-y-2">
+            <div class="text-4xl">🌱</div>
+            <h3 class="text-lg font-black text-emerald-300">EARN GREEN POINTS</h3>
+            <p class="text-sm text-[#A7F3D0]">Từ 0,5 đến 12 điểm/vật phẩm để đổi voucher ưu đãi.</p>
+          </div>
+          <div class="glass-hover rounded-2xl border border-emerald-500/30 bg-[#02140E]/75 p-6 text-center space-y-2">
+            <div class="text-4xl">💰</div>
+            <h3 class="text-lg font-black text-emerald-300">CASH REWARDS</h3>
+            <p class="text-sm text-[#A7F3D0]">Nhận tiền thưởng từ 1.500đ đến 50.000đ cho thiết bị điện tử cũ.</p>
+          </div>
+          <div class="glass-hover rounded-2xl border border-emerald-500/30 bg-[#02140E]/75 p-6 text-center space-y-2">
+            <div class="text-4xl">🎁</div>
+            <h3 class="text-lg font-black text-emerald-300">ECO VOUCHERS</h3>
+            <p class="text-sm text-[#A7F3D0]">Đổi điểm hoặc quét QR nhận voucher giảm giá dùng ngay.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. AI PHÂN LOẠI RÁC ==================== -->
+    <section id="page-scanner" class="page-section hidden space-y-6">
+      <div class="text-center">
+        <span class="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-4 py-1 text-xs font-bold tracking-widest text-emerald-300">AI SMART SCANNER</span>
+        <h2 class="mt-2 text-3xl font-black text-white">QUÉT & PHÂN LOẠI RÁC THẢI ĐIỆN TỬ ĐA VẬT PHẨM</h2>
+      </div>
+
+      <div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-bold text-emerald-300">🧠 Mô hình AI:</span>
+          <select id="quick-ai-mode" onchange="syncQuickAIMode()" class="rounded-xl border border-emerald-500/40 bg-[#02140E] px-3 py-2 text-white font-semibold">
+            <option value="local">On-Device AI (Mở rộng 18 loại – Không cần API Key)</option>
+            <option value="gemini">Google Gemini 2.5 Flash (Mô hình của Chat Gemini – Nhận diện mọi vật phẩm)</option>
+            <option value="openai">OpenAI Vision (gpt-4o-mini)</option>
+          </select>
+        </div>
+        <div id="quick-key-bar" class="hidden flex flex-wrap items-center gap-2">
+          <input id="quick-ai-key" type="password" placeholder="Dán Gemini Key (AIza...) tại đây" class="w-60 rounded-xl border border-emerald-500/40 bg-[#02140E] px-3 py-2 text-white" />
+          <button onclick="saveQuickKey()" class="rounded-xl bg-emerald-500 px-3 py-2 font-extrabold text-slate-950">Lưu Key</button>
+          <a href="https://aistudio.google.com/apikey" target="_blank" class="text-emerald-300 underline">Lấy Key miễn phí ↗️</a>
+        </div>
+      </div>
+
+      <div class="flex justify-center gap-4">
+        <button id="single-btn-cam" onclick="singleSwitchMode('camera')" class="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950">📷 Chụp ảnh trực tiếp</button>
+        <button id="single-btn-up" onclick="singleSwitchMode('upload')" class="rounded-xl border border-emerald-500/30 bg-white/5 px-5 py-3 text-sm font-bold text-emerald-200">📁 Tải ảnh lên</button>
+      </div>
+
+      <div class="grid gap-8 lg:grid-cols-2">
+        <div class="glass rounded-2xl p-6">
+          <div class="relative flex min-h-[340px] items-center justify-center overflow-hidden rounded-xl border-2 border-emerald-400/60 bg-black/60">
+            <div id="single-laser" class="scan-laser pointer-events-none absolute left-0 right-0 hidden h-1 bg-green-400 shadow-[0_0_15px_#4ADE80]"></div>
+            <video id="single-video" autoplay playsinline class="hidden h-[340px] w-full object-cover"></video>
+            <button id="single-open-cam" onclick="singleStartCamera()" class="rounded-xl bg-emerald-500 px-6 py-3 font-bold text-slate-950">Mở Camera Thiết Bị</button>
+            <label id="single-dropzone" class="hidden cursor-pointer p-8 text-center">
+              <div class="text-4xl">📤</div>
+              <p class="mt-2 font-bold text-emerald-200">Chọn ảnh JPG, JPEG, PNG, WEBP</p>
+              <p class="mt-1 text-xs text-emerald-400/80">Pin, dây sạc, củ sạc, sạc dự phòng, máy tính Casio, router, laptop, RAM, đèn LED...</p>
+              <input id="single-file" type="file" accept=".jpg,.jpeg,.png,.webp" class="hidden" onchange="singleHandleFile(event)" />
+            </label>
+            <img id="single-preview" class="hidden max-h-[340px] w-full object-contain" alt="Xem trước" />
+            <canvas id="single-canvas" class="hidden"></canvas>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-3">
+            <button id="single-capture" onclick="singleCapture()" class="hidden flex-1 rounded-xl bg-emerald-500 py-3 font-bold text-slate-950">📸 Chụp ảnh</button>
+            <button id="single-retake" onclick="singleRetake()" class="hidden flex-1 rounded-xl border border-emerald-400/40 py-3 font-bold text-emerald-200">🔄 Chụp lại</button>
+            <button id="single-confirm" onclick="singleConfirm()" class="hidden flex-1 rounded-xl bg-emerald-500 py-3 font-bold text-slate-950">✅ Xác nhận dùng ảnh</button>
+            <button id="single-clear" onclick="singleReset()" class="hidden rounded-xl border border-red-400/40 px-4 py-3 text-sm font-bold text-red-300">🗑 Xóa</button>
+            <button id="single-analyze" onclick="singleRunAI()" class="hidden flex-1 rounded-xl bg-gradient-to-r from-emerald-500 to-green-400 py-3 font-extrabold text-slate-950">✨ PHÂN TÍCH BẰNG AI</button>
+          </div>
+          <div id="single-progress" class="mt-4 hidden space-y-2 rounded-xl border border-emerald-400/30 bg-emerald-950/70 p-4 text-sm text-emerald-200">
+            <div class="flex items-center gap-3"><div class="h-5 w-5 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent"></div><span id="single-progress-text">Đang xử lý...</span></div>
+            <div id="single-dl-wrap" class="hidden h-2 w-full overflow-hidden rounded-full bg-slate-800"><div id="single-dl-bar" class="h-full bg-emerald-400 transition-all" style="width: 0%"></div></div>
+          </div>
+          <div id="single-error" class="mt-4 hidden rounded-xl border border-red-500/50 bg-red-950/70 p-4 text-sm text-red-200"></div>
+        </div>
+
+        <div class="glass rounded-2xl p-6">
+          <div id="single-placeholder" class="flex h-full min-h-[340px] flex-col items-center justify-center text-center text-emerald-200/60">
+            <div class="text-4xl">🤖</div>
+            <p class="mt-2 font-semibold">Kết quả AI ANALYSIS COMPLETED sẽ hiển thị tại đây.</p>
+          </div>
+          <div id="single-result" class="hidden space-y-3 text-sm">
+            <div class="flex items-center justify-between border-b border-emerald-500/20 pb-3">
+              <div><div class="text-xs font-bold text-emerald-400">AI ANALYSIS COMPLETED</div><h3 id="sres-title" class="text-lg font-black text-white"></h3></div>
+              <span id="sres-conf" class="rounded-full bg-emerald-500/20 px-3 py-1 font-bold text-emerald-300">0%</span>
+            </div>
+            <p><strong class="text-emerald-300">Mã vật phẩm:</strong> <code id="sres-id" class="rounded bg-black/40 px-2 py-0.5 text-emerald-300"></code></p>
+            <p><strong class="text-emerald-300">Tên vật thể:</strong> <span id="sres-name" class="font-bold text-white"></span></p>
+            <p><strong class="text-emerald-300">Nhóm rác thải:</strong> <span id="sres-cat"></span></p>
+            <p><strong class="text-emerald-300">Đặc điểm:</strong> <span id="sres-desc"></span></p>
+            <p><strong class="text-emerald-300">Khả năng tái chế:</strong> <span id="sres-recycle"></span></p>
+            <p><strong class="text-emerald-300">Hướng dẫn:</strong> <span id="sres-guide"></span></p>
+            <div id="sres-reward-est" class="hidden rounded-xl border border-emerald-400/50 bg-emerald-500/15 p-3 text-xs text-emerald-200"></div>
+            <div id="sres-warn-box" class="hidden rounded-xl border border-amber-400/50 bg-amber-950/60 p-3 text-amber-200"><strong>⚠️ Cảnh báo:</strong> <span id="sres-warn"></span></div>
+            <div class="space-y-2 rounded-xl border border-emerald-400/30 bg-emerald-950/60 p-3">
+              <div class="text-xs font-semibold text-amber-200">ℹ️ Điểm/Tiền thưởng chỉ được cộng sau khi mang vật phẩm đến trạm & xác minh thực tế.</div>
+              <div class="flex flex-wrap gap-2">
+                <button id="sres-goto-map" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950">🎁 Nộp rác & Nhận thưởng ngay</button>
+                <a id="sres-mailto" href="#" target="_blank" class="rounded-lg border border-emerald-400/40 px-3 py-1.5 text-xs font-bold text-emerald-200">✉️ Gửi Gmail</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. AI MULTI-SCAN ==================== -->
+    <section id="page-multiscan" class="page-section hidden space-y-8">
+      <div class="text-center">
+        <span class="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-4 py-1 text-xs font-bold tracking-widest text-emerald-300">AI MULTI-OBJECT DETECTION</span>
+        <h2 class="mt-3 text-3xl font-black text-white">ONE IMAGE – MULTIPLE SMART DETECTIONS</h2>
+      </div>
+      <div class="flex justify-center gap-4">
+        <button id="multi-btn-cam" onclick="multiSwitchMode('camera')" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950">📷 Camera</button>
+        <button id="multi-btn-up" onclick="multiSwitchMode('upload')" class="rounded-xl border border-emerald-500/30 bg-white/5 px-5 py-2.5 text-sm font-bold text-emerald-200">📁 Tải ảnh lên</button>
+      </div>
+      <div class="grid gap-8 lg:grid-cols-12">
+        <div class="glass rounded-2xl p-6 lg:col-span-6">
+          <div class="relative flex min-h-[360px] items-center justify-center overflow-hidden rounded-xl border-2 border-emerald-400/60 bg-black/70">
+            <div id="multi-laser" class="scan-laser pointer-events-none absolute left-0 right-0 hidden h-1 bg-green-400 shadow-[0_0_16px_#4ADE80]"></div>
+            <video id="multi-video" autoplay playsinline class="hidden h-[360px] w-full object-cover"></video>
+            <button id="multi-open-cam" onclick="multiStartCamera()" class="rounded-xl bg-emerald-500 px-6 py-3 font-bold text-slate-950">Mở Camera Multi-Scan</button>
+            <label id="multi-dropzone" class="hidden cursor-pointer p-8 text-center">
+              <div class="text-4xl">📦</div>
+              <p class="mt-2 font-bold text-emerald-200">Chọn ảnh chứa nhiều vật thể rác điện tử</p>
+              <input id="multi-file" type="file" accept=".jpg,.jpeg,.png,.webp" class="hidden" onchange="multiHandleFile(event)" />
+            </label>
+            <img id="multi-preview" class="hidden max-h-[420px] w-full object-contain" alt="Multi-scan preview" />
+            <canvas id="multi-overlay-canvas" class="pointer-events-none absolute inset-0 hidden h-full w-full"></canvas>
+            <canvas id="multi-capture-canvas" class="hidden"></canvas>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-3">
+            <button id="multi-capture" onclick="multiCapture()" class="hidden flex-1 rounded-xl bg-emerald-500 py-3 font-bold text-slate-950">📸 Chụp ảnh</button>
+            <button id="multi-clear" onclick="multiReset()" class="hidden rounded-xl border border-red-400/40 px-4 py-3 text-sm font-bold text-red-300">🗑 Quét mới</button>
+            <button id="multi-start" onclick="runMultiScan()" class="hidden flex-1 rounded-xl bg-gradient-to-r from-emerald-500 to-green-400 py-3 font-extrabold text-slate-950">🚀 BẮT ĐẦU QUÉT AI</button>
+          </div>
+          <div id="multi-progress" class="mt-4 hidden space-y-2 rounded-xl border border-emerald-400/30 bg-emerald-950/70 p-4 text-sm text-emerald-200">
+            <div class="flex items-center gap-3"><div class="h-5 w-5 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent"></div><span id="multi-progress-text">Đang xử lý...</span></div>
+            <div id="multi-dl-wrap" class="hidden h-2 w-full overflow-hidden rounded-full bg-slate-800"><div id="multi-dl-bar" class="h-full bg-emerald-400 transition-all" style="width: 0%"></div></div>
+          </div>
+          <div id="multi-error" class="mt-4 hidden rounded-xl border border-red-500/50 bg-red-950/70 p-4 text-sm text-red-200"></div>
+        </div>
+        <div class="glass rounded-2xl p-6 lg:col-span-6 space-y-4">
+          <div id="multi-placeholder" class="flex min-h-[360px] flex-col items-center justify-center text-center text-emerald-200/60"><div class="text-4xl">🎯</div><p class="mt-2 font-semibold">Danh sách từng vật thể sẽ hiển thị tại đây.</p></div>
+          <div id="multi-results-wrap" class="hidden space-y-4">
+            <div class="flex items-center justify-between border-b border-emerald-500/20 pb-3">
+              <div><div class="text-xs font-bold text-emerald-400">AI MULTI-SCAN COMPLETED!</div><h3 class="text-xl font-black text-white">Phát hiện <span id="multi-total-count" class="text-emerald-400">0</span> vật thể</h3></div>
+              <button onclick="multiReset()" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950">🔄 Quét mới</button>
+            </div>
+            <div id="multi-cards-list" class="max-h-[420px] space-y-3 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. SMART STATION MAP ==================== -->
+    <section id="page-map" class="page-section hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span class="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300">SMART STATION MAP • THPT CHUYÊN BÌNH LONG</span>
+          <h2 class="mt-2 text-3xl font-black text-white">BẢN ĐỒ ĐIỂM TẬP KẾT RÁC THÔNG MINH</h2>
+          <p class="text-sm text-[#A7F3D0]">Đường Phan Bội Châu, phường Bình Long, tỉnh Đồng Nai • <a href="https://maps.app.goo.gl/K9fTRvN15eS3CCo8A" target="_blank" class="font-bold text-emerald-300 underline">↗️ Mở Google Maps Trường</a></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchMapView('interactive')" class="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950">📍 Bản đồ Trạm</button>
+          <button onclick="switchMapView('gmap-embed')" class="rounded-xl border border-emerald-400/40 bg-white/5 px-3.5 py-2 text-xs font-bold text-emerald-200">🌐 Google Maps Trường</button>
+          <button onclick="toggleMapLayer()" class="rounded-xl border border-emerald-400/40 bg-white/5 px-3.5 py-2 text-xs font-bold text-emerald-200">🛰️ Vệ tinh</button>
+          <button onclick="centerMapOnSchool()" class="rounded-xl border border-emerald-400/40 bg-white/5 px-3.5 py-2 text-xs font-bold text-emerald-200">🏫 Về Trường</button>
+          <button onclick="locateUserGPS()" class="rounded-xl border border-emerald-400/40 bg-white/5 px-3.5 py-2 text-xs font-bold text-emerald-200">📌 Vị trí tôi</button>
+        </div>
+      </div>
+      <div class="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+        <div class="flex min-w-[240px] flex-1 gap-2">
+          <input id="map-search-input" type="text" placeholder="Tìm đường/địa điểm hoặc dán tọa độ lat,lng..." class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-4 py-2 text-sm text-white" />
+          <button onclick="searchOnMap()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950">Tìm</button>
+        </div>
+      </div>
+      <div class="grid gap-6 lg:grid-cols-12">
+        <div class="glass relative overflow-hidden rounded-2xl lg:col-span-8" style="min-height: 560px;">
+          <div id="interactive-map" class="h-[560px] w-full z-10"></div>
+          <iframe id="gmap-embed-frame" class="hidden h-[560px] w-full border-0" loading="lazy" src="https://maps.google.com/maps?q=Tr%C6%B0%E1%BB%9Dng%20THPT%20Chuy%C3%AAn%20B%C3%ACnh%20Long,%20Phan%20B%E1%BB%99i%20Ch%C3%A2u,%20B%C3%ACnh%20Long&t=&z=17&ie=UTF8&iwloc=&output=embed"></iframe>
+          <div id="map-picker-banner" class="hidden absolute top-3 left-1/2 z-[500] -translate-x-1/2 rounded-full bg-amber-500 px-4 py-1.5 text-xs font-extrabold text-slate-950 shadow-xl">🎯 Click lên bản đồ để lấy tọa độ trạm mới!</div>
+        </div>
+        <div class="space-y-4 lg:col-span-4">
+          <div class="glass rounded-2xl p-5 space-y-3">
+            <h3 class="font-extrabold text-emerald-300">📊 TRẠM THU GOM</h3>
+            <div class="grid grid-cols-2 gap-2 text-center text-xs">
+              <div class="rounded-xl bg-[#02140E]/75 p-2.5"><strong id="map-stat-active" class="block text-xl text-emerald-400">0</strong>Hoạt động</div>
+              <div class="rounded-xl bg-[#02140E]/75 p-2.5"><strong id="map-stat-full" class="block text-xl text-amber-400">0</strong>Gần đầy</div>
+            </div>
+            <select id="map-filter-select" onchange="applyMapFilter()" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white">
+              <option value="ALL">Tất cả điểm tập kết</option>
+              <option value="BATTERY">Điểm nhận pin</option>
+              <option value="CABLE_ACCESSORY">Điểm nhận dây sạc</option>
+              <option value="ELECTRONIC_DEVICE">Điểm nhận thiết bị điện tử</option>
+              <option value="ELECTRONIC_COMPONENT">Điểm nhận linh kiện</option>
+            </select>
+            <div id="map-stations-list" class="max-h-[310px] space-y-2 overflow-y-auto pr-1 text-sm"></div>
+          </div>
+        </div>
+      </div>
+      <div id="station-detail-panel" class="glass hidden rounded-2xl p-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div><div class="flex items-center gap-2"><span id="sd-code" class="rounded bg-emerald-500/20 px-2 py-0.5 text-xs font-bold text-emerald-300"></span></div><h3 id="sd-name" class="mt-1 text-2xl font-black text-white"></h3><p id="sd-address" class="text-sm text-[#A7F3D0]"></p></div>
+          <div class="flex flex-wrap gap-2"><a id="sd-directions" href="#" target="_blank" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950">🧭 Chỉ đường</a><button onclick="openDropoffModal()" class="rounded-xl border border-green-400 bg-green-500/20 px-4 py-2 text-xs font-bold text-green-300">🎁 Nộp rác & Nhận thưởng</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. E-GREEN REWARDS ==================== -->
+    <section id="page-rewards" class="page-section hidden space-y-6">
+      <div class="glass rounded-3xl p-6 md:p-8 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-xs font-bold tracking-widest text-emerald-300">E-GREEN REWARDS – RECYCLE TO EARN</span>
+          <h2 class="mt-2 text-3xl font-black text-white">VÍ THƯỞNG, CỬA HÀNG VOUCHER & QR SMART REWARD</h2>
+          <p class="text-xs text-[#A7F3D0]">Mã tài khoản: <code id="rw-user-id" class="text-emerald-300"></code></p>
+        </div>
+        <button onclick="requestDevicePushPermission()" class="rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-4 py-2.5 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/25">🔔 BẬT THÔNG BÁO E-GREEN</button>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button onclick="switchRewardsTab('wallet', this)" class="rw-tab rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-slate-950" data-rtab="wallet">💳 Ví Điểm & Tiền Thưởng</button>
+        <button onclick="switchRewardsTab('store', this)" class="rw-tab rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-emerald-200" data-rtab="store">🛒 Voucher Store</button>
+        <button onclick="switchRewardsTab('my-vouchers', this)" class="rw-tab rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-emerald-200" data-rtab="my-vouchers">🎟️ My Vouchers</button>
+        <button onclick="switchRewardsTab('qr-scan', this)" class="rw-tab rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-emerald-200" data-rtab="qr-scan">📷 QR Smart Reward</button>
+        <button onclick="switchRewardsTab('partner', this)" class="rw-tab rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-emerald-200" data-rtab="partner">🏪 Partner Scanner</button>
+        <button onclick="switchRewardsTab('rates', this)" class="rw-tab rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-emerald-200" data-rtab="rates">📊 Bảng quy đổi (15 loại)</button>
+      </div>
+
+      <div id="rtab-wallet" class="rw-panel space-y-6">
+        <div class="grid gap-6 lg:grid-cols-2">
+          <div class="glass rounded-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between"><h3 class="text-xl font-black text-emerald-300">🌱 VÍ GREEN POINTS</h3><button onclick="openDropoffModal()" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-extrabold text-slate-950">+ Nộp rác tích điểm</button></div>
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="rounded-xl bg-[#02140E]/75 p-3"><strong id="w-gp-avail" class="block text-2xl font-black text-emerald-400">0</strong><span class="text-[11px] text-[#A7F3D0]">Điểm hiện có</span></div>
+              <div class="rounded-xl bg-[#02140E]/75 p-3"><strong id="w-gp-earned" class="block text-2xl font-black text-white">0</strong><span class="text-[11px] text-[#A7F3D0]">Tổng tích lũy</span></div>
+              <div class="rounded-xl bg-[#02140E]/75 p-3"><strong id="w-gp-spent" class="block text-2xl font-black text-amber-300">0</strong><span class="text-[11px] text-[#A7F3D0]">Đã sử dụng</span></div>
+            </div>
+            <div id="w-gp-history" class="max-h-48 space-y-2 overflow-y-auto text-xs"></div>
+          </div>
+
+          <div class="glass rounded-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between"><h3 class="text-xl font-black text-green-300">💰 VÍ CASH REWARDS</h3><button onclick="openPayoutModal()" class="rounded-lg bg-gradient-to-r from-emerald-500 to-green-400 px-3 py-1.5 text-xs font-extrabold text-slate-950">NHẬN TIỀN THƯỞNG</button></div>
+            <div class="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
+              <div class="rounded-xl bg-[#02140E]/75 p-3"><strong id="w-cash-avail" class="block text-lg font-black text-green-400">0đ</strong><span class="text-[11px] text-[#A7F3D0]">Khả dụng</span></div>
+              <div class="rounded-xl bg-[#02140E]/75 p-3"><strong id="w-cash-pending" class="block text-lg font-black text-amber-300">0đ</strong><span class="text-[11px] text-[#A7F3D0]">Chờ duyệt</span></div>
+              <div class="rounded-xl bg-[#02140E]/75 p-3"><strong id="w-cash-paid" class="block text-lg font-black text-white">0đ</strong><span class="text-[11px] text-[#A7F3D0]">Đã chi trả</span></div>
+              <div class="rounded-xl bg-[#02140E]/75 p-3"><strong id="w-cash-total" class="block text-lg font-black text-emerald-300">0đ</strong><span class="text-[11px] text-[#A7F3D0]">Tổng thưởng</span></div>
+            </div>
+            <div id="w-cash-history" class="max-h-48 space-y-2 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="rtab-store" class="rw-panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3"><h3 class="text-2xl font-black text-white">🛒 E-GREEN VOUCHER STORE</h3><span class="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-4 py-1.5 text-xs font-bold text-emerald-300">Số dư: <strong id="store-gp-balance">0</strong> GREEN POINTS</span></div>
+        <div id="voucher-store-grid" class="grid gap-5 md:grid-cols-2 lg:grid-cols-4"></div>
+      </div>
+
+      <div id="rtab-my-vouchers" class="rw-panel hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-2xl font-black text-white">🎟️ MY E-GREEN VOUCHERS</h3>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setVoucherFilter('ALL', this)" class="vf-btn rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950">Tất cả</button>
+            <button onclick="setVoucherFilter('UNUSED', this)" class="vf-btn rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-emerald-200">Chưa sử dụng</button>
+            <button onclick="setVoucherFilter('USED', this)" class="vf-btn rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-emerald-200">Đã sử dụng</button>
+            <button onclick="setVoucherFilter('EXPIRED', this)" class="vf-btn rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-emerald-200">Đã hết hạn</button>
+          </div>
+        </div>
+        <div id="my-vouchers-grid" class="grid gap-5 md:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+
+      <div id="rtab-qr-scan" class="rw-panel hidden space-y-6">
+        <div class="grid gap-6 lg:grid-cols-2">
+          <div class="glass rounded-2xl p-6 space-y-4">
+            <h3 class="text-xl font-black text-emerald-300">📷 QUÉT MÃ QR NHẬN VOUCHER TỰ ĐỘNG</h3>
+            <div id="qr-claim-reader" class="overflow-hidden rounded-xl border-2 border-emerald-400/60 bg-black/70 min-h-[260px]"></div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="startClaimQRScanner()" class="flex-1 rounded-xl bg-emerald-500 py-2.5 text-xs font-extrabold text-slate-950">📷 Bật Camera Quét QR</button>
+              <button onclick="stopAllQRScanners()" class="rounded-xl border border-red-400/40 px-4 py-2.5 text-xs font-bold text-red-300">Dừng</button>
+              <label class="cursor-pointer rounded-xl border border-emerald-400/40 px-4 py-2.5 text-xs font-bold text-emerald-200">🖼️ Ảnh QR<input type="file" accept="image/*" class="hidden" onchange="scanQRFromFile(event, 'claim')" /></label>
+            </div>
+            <div class="flex gap-2"><input id="manual-claim-input" placeholder="Dán link/mã chiến dịch QR..." class="flex-1 rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" /><button onclick="claimByManualInput()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950">Nhận Voucher</button></div>
+          </div>
+          <div class="glass rounded-2xl p-6 space-y-4"><h3 class="text-xl font-black text-emerald-300">🎯 CHIẾN DỊCH QR ĐANG PHÁT HÀNH</h3><div id="public-campaigns-list" class="max-h-[400px] space-y-4 overflow-y-auto pr-1"></div></div>
+        </div>
+      </div>
+
+      <div id="rtab-partner" class="rw-panel hidden space-y-6">
+        <div id="partner-login-box" class="glass mx-auto max-w-md rounded-2xl p-6 space-y-4">
+          <h3 class="text-xl font-black text-emerald-300">🏪 ĐĂNG NHẬP CỬA HÀNG ĐỐI TÁC</h3>
+          <input id="partner-user-in" placeholder="Tài khoản nhân viên (VD: staff_trasua)" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2.5 text-sm text-white" />
+          <input id="partner-pass-in" type="password" placeholder="Mật khẩu nhân viên" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2.5 text-sm text-white" />
+          <button onclick="loginPartner()" class="w-full rounded-xl bg-emerald-500 py-2.5 font-extrabold text-slate-950">Đăng nhập Partner Scanner</button>
+        </div>
+        <div id="partner-scanner-panel" class="hidden grid gap-6 lg:grid-cols-2">
+          <div class="glass rounded-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between"><div><h3 class="text-lg font-black text-emerald-300">🏪 PARTNER SCANNER</h3><p id="partner-session-info" class="text-xs text-[#A7F3D0]"></p></div><button onclick="logoutPartner()" class="rounded-lg border border-red-400/40 px-3 py-1 text-xs font-bold text-red-300">Đăng xuất</button></div>
+            <div id="qr-partner-reader" class="overflow-hidden rounded-xl border-2 border-emerald-400/60 bg-black/70 min-h-[240px]"></div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="startPartnerQRScanner()" class="flex-1 rounded-xl bg-emerald-500 py-2.5 text-xs font-extrabold text-slate-950">📷 Quét QR Voucher</button>
+              <button onclick="stopAllQRScanners()" class="rounded-xl border border-red-400/40 px-4 py-2.5 text-xs font-bold text-red-300">Dừng</button>
+              <label class="cursor-pointer rounded-xl border border-emerald-400/40 px-4 py-2.5 text-xs font-bold text-emerald-200">🖼️ Ảnh QR<input type="file" accept="image/*" class="hidden" onchange="scanQRFromFile(event, 'partner')" /></label>
+            </div>
+            <div class="flex gap-2"><input id="partner-manual-code" placeholder="Nhập mã voucher hoặc token..." class="flex-1 rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" /><button onclick="verifyVoucherForPartner(document.getElementById('partner-manual-code').value)" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950">Kiểm tra</button></div>
+          </div>
+          <div class="glass rounded-2xl p-6 space-y-4"><h3 class="text-lg font-black text-white">KẾT QUẢ XÁC THỰC VOUCHER</h3><div id="partner-verify-result" class="rounded-xl border border-emerald-500/20 bg-[#02140E]/70 p-6 text-center text-sm text-emerald-200/70">Quét mã QR Voucher trên điện thoại học sinh.</div></div>
+        </div>
+      </div>
+
+      <div id="rtab-rates" class="rw-panel hidden glass rounded-2xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xl font-black text-emerald-300">📊 BẢNG QUY ĐỔI ĐIỂM XANH & TIỀN THƯỞNG (15 LOẠI VẬT PHẨM)</h3>
+          <span class="rounded bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-300">Có thể thêm/sửa trực tiếp trong Admin</span>
+        </div>
+        <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-emerald-950 text-emerald-300"><tr><th class="p-3">Vật phẩm</th><th class="p-3">Nhóm</th><th class="p-3">GREEN POINTS</th><th class="p-3">Tiền thưởng</th><th class="p-3">Điều kiện & Trạng thái</th></tr></thead><tbody id="public-rates-tbody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. GREEN CHALLENGE (24 LỚP CHUYÊN BÌNH LONG) ==================== -->
+    <section id="page-challenge" class="page-section hidden space-y-8">
+      <div class="glass rounded-3xl p-8">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">GREEN CHALLENGE 2026 – THPT CHUYÊN BÌNH LONG</span>
+            <h2 class="mt-2 text-3xl font-black text-white">BẢNG XẾP HẠNG SỐNG XANH 24 LỚP</h2>
+            <p class="text-sm text-[#A7F3D0]">Tự động cập nhật Class Score khi phiếu thu gom của học sinh từng lớp được xác minh.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openDropoffModal()" class="rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-slate-950">+ Nộp rác cho lớp</button>
+            <button onclick="seedDemoChallenge()" class="rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-2.5 text-xs font-bold text-amber-300">🧪 Nạp điểm DEMO</button>
+            <button onclick="clearDemoChallenge()" class="rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2.5 text-xs font-bold text-red-300">🧹 Xóa DEMO</button>
+          </div>
+        </div>
+        <div class="mt-6 grid gap-4 sm:grid-cols-4">
+          <div class="rounded-xl bg-[#02140E]/70 p-4"><div id="gc-total-classes" class="text-2xl font-black text-white">24</div><div class="text-xs text-[#A7F3D0]">Tổng số lớp tham gia</div></div>
+          <div class="rounded-xl bg-[#02140E]/70 p-4"><div id="gc-total-items" class="text-2xl font-black text-emerald-400">0</div><div class="text-xs text-[#A7F3D0]">Vật phẩm xác minh</div></div>
+          <div class="rounded-xl bg-[#02140E]/70 p-4"><div id="gc-total-kg" class="text-2xl font-black text-white">0 kg</div><div class="text-xs text-[#A7F3D0]">Khối lượng thực tế</div></div>
+          <div class="rounded-xl bg-[#02140E]/70 p-4"><div id="gc-total-points" class="text-2xl font-black text-green-400">0</div><div class="text-xs text-[#A7F3D0]">Tổng Class Score</div></div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setGradeFilter('ALL', this)" class="gc-grade-btn rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950">Tất cả (24 lớp)</button>
+          <button onclick="setGradeFilter('10', this)" class="gc-grade-btn rounded-lg bg-white/10 px-3.5 py-2 text-xs font-bold text-emerald-200">Khối 10 (8 lớp)</button>
+          <button onclick="setGradeFilter('11', this)" class="gc-grade-btn rounded-lg bg-white/10 px-3.5 py-2 text-xs font-bold text-emerald-200">Khối 11 (8 lớp)</button>
+          <button onclick="setGradeFilter('12', this)" class="gc-grade-btn rounded-lg bg-white/10 px-3.5 py-2 text-xs font-bold text-emerald-200">Khối 12 (8 lớp)</button>
+        </div>
+        <input id="gc-class-search" oninput="renderChallengePage()" placeholder="Tìm tên lớp (VD: 10T1, 11H, 12E)..." class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-4 py-2 text-xs text-white" />
+      </div>
+
+      <div id="gc-podium" class="grid gap-5 md:grid-cols-3"></div>
+      <div class="glass rounded-2xl p-6">
+        <div id="gc-leaderboard-list" class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="glass rounded-2xl p-6 space-y-3"><h3 class="font-black text-emerald-300">🎯 WEEKLY GREEN MISSIONS</h3><div id="gc-missions-list" class="space-y-3"></div></div>
+        <div class="glass rounded-2xl p-6 space-y-3"><h3 class="font-black text-emerald-300">🎖️ HUY HIỆU THÀNH TÍCH</h3><div id="gc-badges-grid" class="grid gap-3 sm:grid-cols-2"></div></div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. HƯỚNG DẪN ==================== -->
+    <section id="page-guide" class="page-section hidden space-y-6">
+      <h2 class="text-center text-3xl font-black text-white">HƯỚNG DẪN PHÂN LOẠI RÁC THẢI ĐIỆN TỬ</h2>
+      <div class="grid gap-6 md:grid-cols-3">
+        <div class="glass rounded-2xl p-6 space-y-2"><div class="text-4xl">🔋</div><h3 class="font-bold text-emerald-300">Pin & Sạc dự phòng</h3><p class="text-sm">Dán băng keo cách điện 2 đầu cực pin, bỏ ngăn pin riêng.</p><p class="rounded bg-amber-950/60 p-2 text-xs text-amber-200">⚠️ Pin phồng/rò rỉ bàn giao riêng theo quy trình an toàn, không tự tháo.</p></div>
+        <div class="glass rounded-2xl p-6 space-y-2"><div class="text-4xl">🔌</div><h3 class="font-bold text-emerald-300">Dây sạc, Ổ cắm & Adapter</h3><p class="text-sm">Cuộn gọn dây cáp, ngắt hoàn toàn nguồn điện trước khi bỏ vào trạm.</p></div>
+        <div class="glass rounded-2xl p-6 space-y-2"><div class="text-4xl">💻</div><h3 class="font-bold text-emerald-300">Thiết bị & Bo mạch (Laptop, Casio, PCB)</h3><p class="text-sm">Xóa dữ liệu cá nhân (nếu còn bật), tháo pin rời bỏ ngăn pin, giữ bo mạch khô ráo.</p></div>
+      </div>
+    </section>
+
+    <!-- ==================== 8. THỐNG KÊ ==================== -->
+    <section id="page-analytics" class="page-section hidden space-y-6">
+      <h2 class="text-3xl font-black text-white">E-GREEN STATION ANALYTICS DASHBOARD</h2>
+      <div class="glass rounded-2xl p-5"><div class="text-xs font-bold text-emerald-400">THỐNG KÊ THỰC TẾ (ASIA/HO_CHI_MINH)</div><div id="mom-analysis-text" class="mt-1 text-lg font-bold text-white"></div></div>
+      <div class="glass rounded-2xl p-6"><h3 class="mb-3 font-bold text-emerald-300">MONTHLY RECYCLING PARTICIPATION</h3><canvas id="lineChart" height="100"></canvas></div>
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="glass rounded-2xl p-6"><canvas id="pieChart" height="180"></canvas></div>
+        <div class="glass rounded-2xl p-6"><canvas id="barChart" height="180"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ==================== 9. QUẢN TRỊ ADMIN ==================== -->
+    <section id="page-admin" class="page-section hidden space-y-6">
+      <div id="admin-login-box" class="glass mx-auto max-w-md space-y-4 rounded-2xl p-8">
+        <h2 class="text-xl font-black text-emerald-300">🔒 ĐĂNG NHẬP QUẢN TRỊ ADMIN</h2>
+        <p class="text-xs text-emerald-200/75">Email: lephamhoanganh1234887@gmail.com (Mã hóa SHA-256)</p>
+        <input id="admin-email-input" type="email" value="lephamhoanganh1234887@gmail.com" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-4 py-2.5 text-sm text-white" />
+        <input id="admin-pass-input" type="password" placeholder="Nhập mật khẩu (lần đầu tự đặt mật khẩu mới)" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-4 py-2.5 text-sm text-white" />
+        <button onclick="loginAdmin()" class="w-full rounded-xl bg-emerald-500 py-3 font-extrabold text-slate-950">ĐĂNG NHẬP</button>
+      </div>
+
+      <div id="admin-panel" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <h2 class="text-2xl font-black text-white">ADMIN REWARD & ECO CONTROL CENTER</h2>
+          <div class="flex gap-2">
+            <button onclick="exportCSV()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950">📥 Xuất CSV</button>
+            <button onclick="logoutAdmin()" class="rounded-xl border border-red-400/40 px-4 py-2 text-xs font-bold text-red-300">Đăng xuất</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 border-b border-emerald-500/20 pb-3">
+          <button onclick="switchAdminTab('verify', this)" class="admin-tab rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950">✅ Duyệt giao dịch & Chi trả</button>
+          <button onclick="switchAdminTab('campaigns', this)" class="admin-tab rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-emerald-200">📷 QR Campaign</button>
+          <button onclick="switchAdminTab('vouchers', this)" class="admin-tab rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-emerald-200">🎟️ Voucher & Ngân sách</button>
+          <button onclick="switchAdminTab('rates', this)" class="admin-tab rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-emerald-200">⚖️ Bảng quy đổi</button>
+          <button onclick="switchAdminTab('partners', this)" class="admin-tab rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-emerald-200">🏪 Đối tác</button>
+          <button onclick="switchAdminTab('stations', this)" class="admin-tab rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-emerald-200">🗺️ Trạm & 24 Lớp</button>
+          <button onclick="switchAdminTab('history', this)" class="admin-tab rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-emerald-200">📋 Lịch sử & Audit</button>
+        </div>
+
+        <div id="admin-tab-verify" class="admin-tab-panel space-y-6">
+          <div class="glass rounded-2xl p-5 space-y-3">
+            <h3 class="font-extrabold text-emerald-300">1. Duyệt phiếu thu gom rác (Cộng Điểm Xanh/Tiền + Class Score)</h3>
+            <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-emerald-300"><tr><th class="p-2">Mã GD</th><th class="p-2">Vật phẩm</th><th class="p-2">Lớp</th><th class="p-2">Hình thức</th><th class="p-2">Giá trị</th><th class="p-2">Trạng thái</th><th class="p-2">Duyệt / Thu hồi</th></tr></thead><tbody id="adm-tx-tbody"></tbody></table></div>
+          </div>
+          <div class="glass rounded-2xl p-5 space-y-3">
+            <h3 class="font-extrabold text-green-300">2. Duyệt yêu cầu NHẬN TIỀN THƯỞNG</h3>
+            <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-emerald-300"><tr><th class="p-2">Mã YC</th><th class="p-2">Người nhận</th><th class="p-2">Số tiền</th><th class="p-2">Phương thức</th><th class="p-2">Trạng thái</th><th class="p-2">Thao tác</th></tr></thead><tbody id="adm-payout-tbody"></tbody></table></div>
+          </div>
+        </div>
+
+        <div id="admin-tab-campaigns" class="admin-tab-panel hidden space-y-6">
+          <div class="glass rounded-2xl p-6 space-y-4">
+            <h3 class="text-lg font-extrabold text-emerald-300">📷 Tạo Chiến Dịch QR Nhận Voucher</h3>
+            <div class="grid gap-3 md:grid-cols-4">
+              <input id="cmp-name" placeholder="Tên chiến dịch" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white md:col-span-2" />
+              <input id="cmp-reward" placeholder="Ưu đãi (VD: Giảm 10%)" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+              <input id="cmp-max" type="number" min="1" value="500" placeholder="Số lượng" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+              <input id="cmp-start" type="date" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+              <input id="cmp-end" type="date" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+              <input id="cmp-partner" placeholder="Cửa hàng áp dụng" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white md:col-span-2" />
+            </div>
+            <button onclick="createCampaignAdmin()" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-extrabold text-slate-950">✨ Tạo chiến dịch & Sinh mã QR</button>
+          </div>
+          <div id="adm-campaigns-grid" class="grid gap-5 md:grid-cols-2"></div>
+        </div>
+
+        <div id="admin-tab-vouchers" class="admin-tab-panel hidden space-y-6">
+          <div class="glass rounded-2xl p-6 space-y-4">
+            <h3 class="text-lg font-extrabold text-emerald-300">💰 Quản lý Ngân sách Thưởng</h3>
+            <div class="grid gap-3 sm:grid-cols-4 text-center text-xs">
+              <div class="rounded-xl bg-[#02140E]/75 p-3"><strong id="bdg-approved" class="block text-lg text-white">0đ</strong>Tổng quỹ duyệt</div>
+              <div class="rounded-xl bg-[#02140E]/75 p-3"><strong id="bdg-committed" class="block text-lg text-amber-300">0đ</strong>Đã cam kết</div>
+              <div class="rounded-xl bg-[#02140E]/75 p-3"><strong id="bdg-paid" class="block text-lg text-emerald-400">0đ</strong>Đã chi trả</div>
+              <div class="rounded-xl bg-[#02140E]/75 p-3"><strong id="bdg-remain" class="block text-lg text-green-300">0đ</strong>Số dư quỹ</div>
+            </div>
+            <div id="bdg-warning" class="hidden rounded-xl border border-amber-400/50 bg-amber-950/60 p-3 text-xs text-amber-200">⚠️ Quỹ thưởng sắp hết!</div>
+            <div class="flex gap-2"><input id="bdg-input" type="number" placeholder="Cập nhật ngân sách (VNĐ)" class="flex-1 rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" /><button onclick="updateBudgetAdmin()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950">Lưu ngân sách</button></div>
+          </div>
+          <div class="glass rounded-2xl p-6 space-y-4">
+            <h3 class="text-lg font-extrabold text-emerald-300">🎟️ Phát hành Voucher Store</h3>
+            <div class="grid gap-3 md:grid-cols-3">
+              <input id="vc-title" placeholder="Tên voucher" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+              <input id="vc-value" placeholder="Giá trị (VD: Giảm 15%)" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+              <input id="vc-cost" type="number" min="1" value="10" placeholder="Điểm đổi" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+              <input id="vc-provider" placeholder="Nhà cung cấp" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+              <input id="vc-stock" type="number" min="1" value="100" placeholder="Số lượng" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+              <input id="vc-expiry" type="date" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+            </div>
+            <button onclick="createVoucherCatalogAdmin()" class="rounded-xl bg-emerald-500 px-5 py-2 text-xs font-extrabold text-slate-950">+ Phát hành</button>
+            <div id="adm-vouchers-list" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+
+        <div id="admin-tab-rates" class="admin-tab-panel hidden glass rounded-2xl p-6 space-y-4">
+          <h3 class="text-lg font-extrabold text-emerald-300">⚖️ Chỉnh sửa Bảng Quy Đổi Điểm & Tiền Thưởng</h3>
+          <div class="grid gap-2 md:grid-cols-5">
+            <input id="rc-name" placeholder="Tên vật phẩm mới" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+            <select id="rc-cat" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-2 py-2 text-xs text-white"><option value="BATTERY">Pin</option><option value="CABLE_ACCESSORY">Dây sạc</option><option value="ELECTRONIC_DEVICE">Thiết bị</option><option value="ELECTRONIC_COMPONENT">Linh kiện</option></select>
+            <input id="rc-gp" type="number" step="0.5" placeholder="Green Points" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+            <input id="rc-cash" type="number" step="500" placeholder="Tiền thưởng (VNĐ)" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+            <button onclick="addRewardRateAdmin()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950">+ Thêm</button>
+          </div>
+          <div id="adm-rates-list" class="max-h-80 space-y-2 overflow-y-auto text-xs"></div>
+        </div>
+
+        <div id="admin-tab-partners" class="admin-tab-panel hidden glass rounded-2xl p-6 space-y-4">
+          <h3 class="text-lg font-extrabold text-emerald-300">🏪 Cửa hàng Đối tác & Nhân viên</h3>
+          <div class="grid gap-3 md:grid-cols-4">
+            <input id="pn-name" placeholder="Tên cửa hàng" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+            <input id="pn-addr" placeholder="Địa chỉ" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+            <input id="pn-user" placeholder="Tài khoản NV" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+            <input id="pn-pass" type="password" placeholder="Mật khẩu NV" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+          </div>
+          <button onclick="addPartnerAdmin()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950">+ Cấp tài khoản</button>
+          <div id="adm-partners-list" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div id="admin-tab-stations" class="admin-tab-panel hidden space-y-6">
+          <div class="glass rounded-2xl p-6 space-y-3">
+            <div class="flex justify-between"><h3 class="font-extrabold text-emerald-300">🗺️ Trạm Thu Gom</h3><button onclick="seedDemoStation()" class="rounded-lg bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-300">🧪 Tạo trạm DEMO</button></div>
+            <div class="grid gap-2 md:grid-cols-3">
+              <input id="st-code" placeholder="Mã trạm" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+              <input id="st-name" placeholder="Tên trạm" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+              <input id="st-addr" placeholder="Địa chỉ" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+              <input id="st-lat" type="number" step="any" placeholder="Latitude" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+              <input id="st-lng" type="number" step="any" placeholder="Longitude" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+              <input id="st-cap" type="number" value="0" placeholder="Sức chứa %" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+            </div>
+            <div class="flex gap-2"><button onclick="activateMapCoordinatePicker()" class="rounded-xl border border-emerald-400/50 px-3 py-2 text-xs font-bold text-emerald-200">🎯 Chọn trên bản đồ</button><button onclick="saveStationAdmin()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950">Lưu trạm</button></div>
+            <div id="adm-stations-list" class="space-y-1 text-xs"></div>
+          </div>
+
+          <div class="glass rounded-2xl p-6 space-y-3">
+            <h3 class="font-extrabold text-emerald-300">🏫 Danh sách Lớp học (Đã nạp 24 lớp THPT Chuyên Bình Long)</h3>
+            <div class="flex gap-2"><input id="gc-new-class" placeholder="Thêm lớp mới..." class="flex-1 rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" /><button onclick="addClassAdmin()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950">Thêm lớp</button></div>
+            <div id="admin-classes-list" class="grid gap-2 sm:grid-cols-3 md:grid-cols-4 max-h-64 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+
+        <div id="admin-tab-history" class="admin-tab-panel hidden space-y-4">
+          <div class="glass overflow-x-auto rounded-2xl"><table class="w-full text-left text-xs"><thead class="bg-emerald-950 text-emerald-300"><tr><th class="p-2">Mã</th><th class="p-2">Thời gian</th><th class="p-2">Vật thể</th><th class="p-2">Nhóm</th><th class="p-2">Trạng thái</th></tr></thead><tbody id="admin-table-body"></tbody></table></div>
+          <div class="glass rounded-2xl p-4 space-y-2"><h4 class="font-bold text-emerald-300">📜 Nhật ký thao tác quản trị</h4><div id="adm-audit-list" class="max-h-48 space-y-1 overflow-y-auto text-xs"></div></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL FULLSCREEN QR VOUCHER -->
+  <div id="qr-fullscreen-modal" class="fixed inset-0 z-[999] hidden items-center justify-center bg-black/90 p-4">
+    <div class="glass w-full max-w-sm space-y-4 rounded-3xl p-6 text-center">
+      <div class="text-xs font-bold tracking-widest text-emerald-400">E-GREEN VOUCHER</div>
+      <h3 id="qfm-title" class="text-xl font-black text-white"></h3>
+      <div id="qfm-value" class="text-2xl font-black text-emerald-400"></div>
+      <div id="qfm-qr-box" class="qr-frame mx-auto"></div>
+      <div class="text-sm font-mono font-bold text-emerald-300" id="qfm-code"></div>
+      <p id="qfm-meta" class="text-xs text-[#A7F3D0]"></p>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <button id="qfm-download" class="rounded-xl bg-emerald-500 py-2.5 font-extrabold text-slate-950">📥 Tải QR PNG</button>
+        <button id="qfm-copy" class="rounded-xl border border-emerald-400/50 py-2.5 font-bold text-emerald-200">📋 Sao chép mã</button>
+      </div>
+      <button onclick="closeQRFullscreen()" class="w-full rounded-xl bg-white/10 py-2 text-xs font-bold text-white">Đóng</button>
+    </div>
+  </div>
+
+  <!-- MODAL NOTIFICATION CENTER -->
+  <div id="notif-modal" class="fixed inset-0 z-[999] hidden items-center justify-center bg-black/80 p-4">
+    <div class="glass w-full max-w-lg space-y-4 rounded-2xl p-6 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between"><h3 class="text-lg font-black text-emerald-300">🔔 NOTIFICATION CENTER</h3><button onclick="closeNotificationCenter()" class="text-sm text-slate-300">✕</button></div>
+      <div class="rounded-xl border border-emerald-500/25 bg-[#02140E]/75 p-3 space-y-2 text-xs">
+        <div class="flex items-center justify-between"><span id="push-status-label" class="font-bold text-emerald-200">Trạng thái thông báo thiết bị</span><button onclick="requestDevicePushPermission()" class="rounded-lg bg-emerald-500 px-3 py-1 font-extrabold text-slate-950">Bật ngay</button></div>
+        <div class="flex flex-wrap gap-3 text-[11px] text-[#A7F3D0]">
+          <label><input type="checkbox" id="np-voucher" checked onchange="saveNotifPrefs()" /> Voucher mới</label>
+          <label><input type="checkbox" id="np-points" checked onchange="saveNotifPrefs()" /> Điểm xanh</label>
+          <label><input type="checkbox" id="np-cash" checked onchange="saveNotifPrefs()" /> Tiền thưởng</label>
+          <label><input type="checkbox" id="np-rank" checked onchange="saveNotifPrefs()" /> Thứ hạng lớp</label>
+        </div>
+      </div>
+      <div id="notif-list" class="flex-1 space-y-2 overflow-y-auto pr-1 text-xs"></div>
+      <button onclick="markAllNotifsRead()" class="w-full rounded-xl border border-emerald-400/40 py-2 text-xs font-bold text-emerald-200">Đánh dấu đã đọc</button>
+    </div>
+  </div>
+
+  <!-- MODAL NỘP RÁC XÁC MINH -->
+  <div id="dropoff-modal" class="fixed inset-0 z-[999] hidden items-center justify-center bg-black/80 p-4">
+    <div class="glass w-full max-w-md space-y-3 rounded-2xl p-6">
+      <h3 class="text-lg font-black text-emerald-300">🎁 Gửi Phiếu Xác Minh Thu Gom</h3>
+      <p class="text-xs text-[#A7F3D0]">Chọn lớp của bạn (24 lớp THPT Chuyên Bình Long) và vật phẩm để cộng Điểm Xanh / Tiền thưởng sau khi xác minh.</p>
+      <input id="do-item-id" placeholder="Mã vật phẩm (ITEM-...)" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+      <select id="do-rate-id" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white"></select>
+      <select id="do-reward-mode" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white">
+        <option value="GREEN_POINTS">🌱 Nhận GREEN POINTS (Vào ví điểm đổi Voucher)</option>
+        <option value="CASH">💰 Nhận CASH REWARDS (Vào ví tiền thưởng)</option>
+      </select>
+      <select id="do-class-id" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white"></select>
+      <select id="do-station-id" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white"></select>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="do-qty" type="number" min="1" value="1" placeholder="Số lượng" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+        <input id="do-weight" type="number" step="0.01" min="0.01" value="0.1" placeholder="Khối lượng (kg)" class="rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-xs text-white" />
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="submitDropoff()" class="flex-1 rounded-xl bg-emerald-500 py-2.5 font-extrabold text-slate-950">Gửi chờ xác minh</button>
+        <button onclick="closeDropoffModal()" class="rounded-xl border border-emerald-500/30 px-4 py-2.5 text-xs text-emerald-200">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NHẬN TIỀN THƯỞNG -->
+  <div id="payout-modal" class="fixed inset-0 z-[999] hidden items-center justify-center bg-black/80 p-4">
+    <div class="glass w-full max-w-md space-y-4 rounded-2xl p-6">
+      <h3 class="text-lg font-black text-green-300">💰 YÊU CẦU NHẬN TIỀN THƯỞNG</h3>
+      <p class="text-xs text-[#A7F3D0]">Số dư khả dụng: <strong id="po-avail" class="text-white">0đ</strong></p>
+      <input id="po-amount" type="number" min="1500" step="500" placeholder="Số tiền muốn nhận (VNĐ)" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+      <select id="po-method" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white">
+        <option value="DIRECT_SCHOOL">Nhận tiền mặt trực tiếp tại Phòng Đoàn / Trạm Trường</option>
+        <option value="CONVERT_TO_POINTS">Quy đổi sang Green Points (1.000đ = 1 điểm)</option>
+      </select>
+      <div class="flex gap-2">
+        <button onclick="submitPayoutRequest()" class="flex-1 rounded-xl bg-emerald-500 py-2.5 font-extrabold text-slate-950">Gửi yêu cầu</button>
+        <button onclick="closePayoutModal()" class="rounded-xl border border-emerald-500/30 px-4 py-2.5 text-xs text-emerald-200">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CÀI ĐẶT -->
+  <div id="settings-modal" class="fixed inset-0 z-[999] hidden items-center justify-center bg-black/80 p-4">
+    <div class="glass w-full max-w-lg space-y-4 rounded-2xl p-6">
+      <div class="flex items-center justify-between"><h3 class="text-lg font-black text-emerald-300">⚙️ Cài đặt AI & Đồng bộ</h3><button onclick="closeSettingsModal()">✕</button></div>
+      <select id="cfg-ai-mode" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white">
+        <option value="local">On-Device AI (Mở rộng 18 loại – Không cần API Key)</option>
+        <option value="gemini">Google Gemini 2.5 Flash (Nhận diện như Chat Gemini)</option>
+        <option value="openai">OpenAI Vision API (gpt-4o-mini)</option>
+      </select>
+      <input id="cfg-ai-key" type="password" placeholder="Dán Gemini API Key (AIza...) hoặc OpenAI Key" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+      <input id="cfg-sb-url" placeholder="Supabase URL (Tùy chọn)" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+      <input id="cfg-sb-key" type="password" placeholder="Supabase Anon Key" class="w-full rounded-xl border border-emerald-500/30 bg-[#02140E] px-3 py-2 text-sm text-white" />
+      <button onclick="saveSettings()" class="w-full rounded-xl bg-emerald-500 py-2.5 font-extrabold text-slate-950">💾 Lưu cài đặt</button>
+    </div>
+  </div>
+
+  <!-- MODAL CHÚC MỪNG -->
+  <div id="celebrate-modal" class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/85 p-4">
+    <div class="glass w-full max-w-sm space-y-4 rounded-3xl border-2 border-green-400 p-7 text-center shadow-[0_0_40px_rgba(34,197,94,0.4)]">
+      <div class="text-5xl">🎉</div>
+      <h3 id="cel-title" class="text-2xl font-black text-emerald-300">CHÚC MỪNG!</h3>
+      <p id="cel-msg" class="text-sm text-white"></p>
+      <button id="cel-btn" class="w-full rounded-xl bg-emerald-500 py-3 font-extrabold text-slate-950">XEM VOUCHER NGAY</button>
+      <button onclick="document.getElementById('celebrate-modal').classList.add('hidden')" class="text-xs text-[#A7F3D0] underline">Đóng</button>
+    </div>
+  </div>
+
+  <!-- ON-DEVICE AI MODULE -->
+  <script type="module">
+    import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js";
+    env.allowLocalModels = false; env.useBrowserCache = true; env.backends.onnx.wasm.numThreads = 1; env.backends.onnx.wasm.proxy = false;
+    let clipPipe = null, detectorPipe = null;
+    async function loadClip(onP) { if (!clipPipe) clipPipe = await pipeline("zero-shot-image-classification", "Xenova/clip-vit-base-patch32", { progress_callback: (i) => { if (i.status === "progress" && typeof i.progress === "number") onP(Math.round(i.progress)); } }); return clipPipe; }
+    async function loadDetector(onP) { if (!detectorPipe) detectorPipe = await pipeline("object-detection", "Xenova/yolos-tiny", { progress_callback: (i) => { if (i.status === "progress" && typeof i.progress === "number") onP(Math.round(i.progress)); } }); return detectorPipe; }
+    function checkImageQuality(imgEl) {
+      const c = document.createElement("canvas"); c.width = 160; c.height = 160;
+      const ctx = c.getContext("2d"); ctx.drawImage(imgEl, 0, 0, 160, 160);
+      const data = ctx.getImageData(0, 0, 160, 160).data; let sum = 0; const gray = new Float32Array(160 * 160);
+      for (let i = 0, p = 0; i < data.length; i += 4, p++) { const g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; gray[p] = g; sum += g; }
+      const mean = sum / (160 * 160); let lap = 0;
+      for (let y = 1; y < 159; y++) for (let x = 1; x < 159; x++) { const idx = y * 160 + x; lap += Math.abs(4 * gray[idx] - gray[idx - 1] - gray[idx + 1] - gray[idx - 160] - gray[idx + 160]); }
+      return { ok: mean > 20 && mean < 246 && lap / (158 * 158) > 3.0 };
+    }
+    const EXPANDED_PROMPTS = [
+      { rateId: "r_aa", cat: "BATTERY", name: "Pin AA / AAA / Pin tiểu", text: "a photo of a cylindrical AA battery, AAA battery, Energizer or Duracell dry cell battery" },
+      { rateId: "r_coin", cat: "BATTERY", name: "Pin cúc áo / Pin đồng hồ", text: "a photo of a small silver round coin button cell battery" },
+      { rateId: "r_pbat", cat: "BATTERY", name: "Pin điện thoại / Lithium-ion", text: "a photo of a flat rectangular smartphone lithium-ion battery" },
+      { rateId: "r_pbank", cat: "BATTERY", name: "Sạc dự phòng (Power Bank)", text: "a photo of a portable power bank battery charger with USB ports" },
+      { rateId: "r_cable", cat: "CABLE_ACCESSORY", name: "Dây sạc / Cáp USB", text: "a photo of a USB phone charging cable, lightning cable, or tangled data cord" },
+      { rateId: "r_strip", cat: "CABLE_ACCESSORY", name: "Ổ cắm / Dây nối điện", text: "a photo of a power strip, extension cord, or electrical outlet plug cable" },
+      { rateId: "r_brick", cat: "ELECTRONIC_COMPONENT", name: "Củ sạc / Adapter nguồn", text: "a photo of a phone wall charger adapter brick or laptop power supply" },
+      { rateId: "r_pcb", cat: "ELECTRONIC_COMPONENT", name: "Bo mạch điện tử PCB / RAM / Chip", text: "a photo of an electronic printed circuit board PCB, computer RAM stick, CPU, or microchip" },
+      { rateId: "r_led", cat: "ELECTRONIC_COMPONENT", name: "Bóng đèn LED / Quạt tản nhiệt", text: "a photo of an LED light bulb or computer cooling fan" },
+      { rateId: "r_head", cat: "ELECTRONIC_DEVICE", name: "Tai nghe có dây / Bluetooth", text: "a photo of headphones, earbuds, or wireless earphones" },
+      { rateId: "r_mouse", cat: "ELECTRONIC_DEVICE", name: "Chuột máy tính", text: "a photo of a wired or wireless computer mouse" },
+      { rateId: "r_kb", cat: "ELECTRONIC_DEVICE", name: "Bàn phím máy tính", text: "a photo of a computer keyboard or mechanical keyboard" },
+      { rateId: "r_calc", cat: "ELECTRONIC_DEVICE", name: "Máy tính Casio / Loa mini / Router Wi-Fi", text: "a photo of a scientific calculator, portable bluetooth speaker, or wifi router" },
+      { rateId: "r_phone", cat: "ELECTRONIC_DEVICE", name: "Điện thoại di động cũ", text: "a photo of a smartphone or old mobile phone" },
+      { rateId: "r_laptop", cat: "ELECTRONIC_DEVICE", name: "Laptop / Máy tính bảng", text: "a photo of a laptop computer or tablet iPad" },
+      { rateId: null, cat: "OTHER", name: "Vật thể không thuộc rác điện tử", text: "a photo of a plastic water bottle, food, fruit, paper book, cup, clothing, furniture, or person" }
+    ];
+    window.EcoLocalAI = {
+      checkImageQuality,
+      async classifyWhole(dataUrl, onP) {
+        const clf = await loadClip(onP);
+        const res = await clf(dataUrl, EXPANDED_PROMPTS.map(p => p.text));
+        const ranked = res.map(r => ({ ...EXPANDED_PROMPTS.find(p => p.text === r.label), score: r.score })).sort((a, b) => b.score - a.score);
+        return { top: ranked[0], confidence: Math.min(98, Math.max(18, Math.round(ranked[0].score * 260))) };
+      },
+      async detectAndClassifyMulti(imgEl, dataUrl, onP) {
+        const det = await loadDetector((p) => onP("Đang tải Object Detection: " + p + "%", p));
+        const clf = await loadClip((p) => onP("Đang tải CLIP Vision: " + p + "%", p));
+        onP("Đang nhận diện từng vật thể...", 100);
+        const boxes = await det(dataUrl, { threshold: 0.32, percentage: true });
+        if (!boxes || boxes.length === 0) return { boxes: [], fallbackWhole: true };
+        const results = [], src = document.createElement("canvas");
+        src.width = imgEl.naturalWidth || imgEl.width; src.height = imgEl.naturalHeight || imgEl.height; src.getContext("2d").drawImage(imgEl, 0, 0, src.width, src.height);
+        for (let i = 0; i < Math.min(boxes.length, 10); i++) {
+          const b = boxes[i].box, x = Math.max(0, Math.floor(b.xmin * src.width)), y = Math.max(0, Math.floor(b.ymin * src.height)), w = Math.max(24, Math.floor((b.xmax - b.xmin) * src.width)), h = Math.max(24, Math.floor((b.ymax - b.ymin) * src.height));
+          const crop = document.createElement("canvas"); crop.width = w; crop.height = h; crop.getContext("2d").drawImage(src, x, y, w, h, 0, 0, w, h);
+          const cropUrl = crop.toDataURL("image/jpeg", 0.9), res = await clf(cropUrl, EXPANDED_PROMPTS.map(p => p.text));
+          const top = res.map(r => ({ ...EXPANDED_PROMPTS.find(p => p.text === r.label), score: r.score })).sort((a, b) => b.score - a.score)[0];
+          results.push({ boxNorm: [b.ymin * 1000, b.xmin * 1000, b.ymax * 1000, b.xmax * 1000], cropUrl, category: top.cat, name: top.name, rateId: top.rateId, confidence: Math.min(98, Math.max(25, Math.round(((boxes[i].score + top.score) / 2) * 180))) });
+        }
+        return { boxes: results, fallbackWhole: false };
+      }
+    };
+  </script>
+
+  <!-- CORE APP LOGIC -->
+  <script>
+    const SCHOOL_GMAP_LINK = "https://maps.app.goo.gl/K9fTRvN15eS3CCo8A";
+
+    // DANH SÁCH 24 LỚP CHÍNH THỨC THPT CHUYÊN BÌNH LONG (ĐÚNG THỨ TỰ EXCEL)
+    const CBL_CLASSES = [
+      "10T1", "10T2", "10L", "10H", "10S", "10I", "10V", "10E",
+      "11T1", "11T2", "11L", "11H", "11S", "11I", "11V", "11E",
+      "12T1", "12T2", "12L", "12H", "12S", "12I", "12V", "12E"
+    ].map((name, idx) => ({
+      id: "cls_" + name.toLowerCase(),
+      name: "Lớp " + name,
+      shortName: name,
+      grade: name.slice(0, 2),
+      order: idx,
+      isDemo: false
+    }));
+
+    const CAT_INFO = {
+      BATTERY: { label: "Pin, ắc quy & Sạc dự phòng", short: "BATTERY", recycle: "Thu gom riêng để tách thu hồi kim loại tại đơn vị xử lý đạt chuẩn.", guidance: "Dán băng keo cách điện 2 đầu cực pin và bỏ ngăn riêng.", warning: "Không tự tháo rời hay đốt pin. Pin phồng/rò rỉ cần bàn giao an toàn cho người phụ trách." },
+      CABLE_ACCESSORY: { label: "Dây sạc, ổ cắm & Phụ kiện", short: "CABLE", recycle: "Thu hồi lõi đồng dẫn điện và vỏ nhựa cách điện.", guidance: "Cuộn gọn dây sạc và đặt vào ngăn phụ kiện điện tử.", warning: "Ngắt hoàn toàn nguồn điện trước khi thu gom." },
+      ELECTRONIC_DEVICE: { label: "Thiết bị điện tử", short: "DEVICE", recycle: "Tháo tách bo mạch và linh kiện để tái chế kim loại quý.", guidance: "Xóa dữ liệu cá nhân (nếu còn bật) trước khi nộp trạm.", warning: "Không tự cạy nắp pin tích hợp." },
+      ELECTRONIC_COMPONENT: { label: "Linh kiện điện tử & Nguồn", short: "COMPONENT", recycle: "Kiểm định tái sử dụng cho học tập STEM hoặc tái chế vật liệu.", guidance: "Giữ khô ráo, bỏ vào ngăn linh kiện.", warning: "Cẩn thận cạnh sắc trên bo mạch." },
+      OTHER: { label: "Không thuộc danh mục hỗ trợ", short: "UNSUPPORTED", recycle: "Không áp dụng tái chế rác điện tử.", guidance: "Bỏ đúng thùng rác sinh hoạt hoặc tái chế thông thường.", warning: null }
+    };
+
+    const DEFAULT_RATES = [
+      { id: "r_aa", name: "Pin AA / AAA (1 viên)", category: "BATTERY", gp: 0.5, cash: 2000, rule: "Không phồng/rò rỉ", active: true },
+      { id: "r_coin", name: "Pin cúc áo / Pin đồng hồ (1 viên)", category: "BATTERY", gp: 0.5, cash: 1500, rule: "Bọc kín cực pin", active: true },
+      { id: "r_pbat", name: "Pin điện thoại đủ điều kiện", category: "BATTERY", gp: 2, cash: 8000, rule: "Nguyên vẹn, an toàn", active: true },
+      { id: "r_pbank", name: "Sạc dự phòng cũ / hỏng (1 chiếc)", category: "BATTERY", gp: 3, cash: 12000, rule: "Không phồng vỡ", active: true },
+      { id: "r_cable", name: "Dây sạc / Cáp USB cũ (1 sợi)", category: "CABLE_ACCESSORY", gp: 1, cash: 3000, rule: "Đã ngắt điện", active: true },
+      { id: "r_strip", name: "Ổ cắm / Dây nối điện cũ (1 chiếc)", category: "CABLE_ACCESSORY", gp: 1.5, cash: 5000, rule: "Cuộn gọn an toàn", active: true },
+      { id: "r_brick", name: "Củ sạc / Adapter nguồn (1 chiếc)", category: "ELECTRONIC_COMPONENT", gp: 1.5, cash: 5000, rule: "Nguyên khối", active: true },
+      { id: "r_pcb", name: "Bo mạch PCB / RAM / CPU (1 chiếc)", category: "ELECTRONIC_COMPONENT", gp: 2.5, cash: 10000, rule: "Giữ khô ráo", active: true },
+      { id: "r_led", name: "Bóng đèn LED / Quạt tản nhiệt (1 cái)", category: "ELECTRONIC_COMPONENT", gp: 1, cash: 4000, rule: "Không vỡ nát", active: true },
+      { id: "r_head", name: "Tai nghe cũ (1 chiếc)", category: "ELECTRONIC_DEVICE", gp: 2, cash: 8000, rule: "Thu gom riêng", active: true },
+      { id: "r_mouse", name: "Chuột máy tính cũ (1 chiếc)", category: "ELECTRONIC_DEVICE", gp: 2, cash: 8000, rule: "Tháo pin rời nếu có", active: true },
+      { id: "r_kb", name: "Bàn phím cũ (1 chiếc)", category: "ELECTRONIC_DEVICE", gp: 3, cash: 12000, rule: "Khô ráo", active: true },
+      { id: "r_calc", name: "Máy tính Casio / Loa mini / Router (1 cái)", category: "ELECTRONIC_DEVICE", gp: 3, cash: 12000, rule: "Tháo pin tiểu rời", active: true },
+      { id: "r_phone", name: "Điện thoại cũ (1 máy)", category: "ELECTRONIC_DEVICE", gp: 5, cash: 20000, rule: "Đã xóa dữ liệu", active: true },
+      { id: "r_laptop", name: "Laptop / Máy tính bảng cũ (1 máy)", category: "ELECTRONIC_DEVICE", gp: 12, cash: 50000, rule: "Xác nhận tại điểm thu", active: true }
+    ];
+
+    const DEFAULT_VOUCHERS = [
+      { id: "vc_5k", title: "VOUCHER 5.000 VNĐ", value: "Giảm 5.000 VNĐ", cost: 5, provider: "Căn-tin THPT Chuyên Bình Long", condition: "Áp dụng đơn từ 15.000đ", expiry: "2026-12-31", stock: 200, active: true },
+      { id: "vc_10k", title: "VOUCHER 10.000 VNĐ", value: "Giảm 10.000 VNĐ", cost: 10, provider: "Nhà sách Đối tác Bình Long", condition: "Áp dụng văn phòng phẩm", expiry: "2026-12-31", stock: 150, active: true },
+      { id: "vc_10p", title: "VOUCHER GIẢM 10%", value: "Giảm 10%", cost: 15, provider: "Trà sữa Xanh Partner", condition: "Tối đa 20.000đ/hóa đơn", expiry: "2026-12-31", stock: 100, active: true },
+      { id: "vc_20p", title: "VOUCHER GIẢM 20%", value: "Giảm 20%", cost: 25, provider: "Chuỗi Đối tác Eco Bình Long", condition: "Áp dụng 1 lần duy nhất", expiry: "2026-12-31", stock: 60, active: true }
+    ];
+
+    const DEFAULT_CAMPAIGN = {
+      id: "ECO2026", name: "GREEN SCHOOL 2026", rewardValue: "Giảm 10%", provider: "Tất cả cửa hàng đối tác",
+      claimToken: "EGR_CLAIM_ECO2026_9X4K", startAt: "2026-11-01", expiresAt: "2026-12-31", maxClaims: 500,
+      scans: 0, issued: 0, rejected: 0, status: "ACTIVE"
+    };
+
+    const BADGES = [
+      { id: "GREEN_BEGINNER", icon: "🌱", name: "GREEN BEGINNER", desc: "Lớp có ít nhất 1 giao dịch xác minh", cond: (c) => c.items >= 1 },
+      { id: "BATTERY_SAVER", icon: "🔋", name: "BATTERY SAVER", desc: "Từ 10 viên pin xác minh", cond: (c) => c.batteries >= 10 },
+      { id: "ECO_WARRIOR", icon: "♻️", name: "ECO WARRIOR", desc: "Đạt từ 150 điểm lớp", cond: (c) => c.points >= 150 },
+      { id: "EARTH_GUARDIAN", icon: "🌍", name: "EARTH GUARDIAN", desc: "Từ 2.0 kg xác minh", cond: (c) => c.weight >= 2.0 },
+      { id: "GREEN_CHAMPION", icon: "🏆", name: "GREEN CHAMPION", desc: "Hạng 1 toàn chiến dịch", cond: (c, rank) => rank === 1 && c.points > 0 }
+    ];
+
+    const DEFAULT_MISSIONS = [
+      { id: "m1", title: "Thu gom pin đã qua sử dụng", desc: "Thu gom pin đúng ngăn an toàn.", start: "2026-11-23", end: "2026-11-30", target: 30, unit: "vật phẩm", metric: "items", reward: 50 },
+      { id: "m2", title: "Thu gom thiết bị điện tử cũ", desc: "Điện thoại, tai nghe, Casio, chuột hỏng.", start: "2026-11-23", end: "2026-11-30", target: 10, unit: "vật phẩm", metric: "devices", reward: 80 },
+      { id: "m3", title: "Mục tiêu 5kg rác điện tử", desc: "Tổng khối lượng toàn trường.", start: "2026-11-23", end: "2026-11-30", target: 5, unit: "kg", metric: "weight", reward: 100 }
+    ];
+
+    function showToast(msg, type = "success") {
+      const box = document.getElementById("toast-container"), el = document.createElement("div");
+      const cls = type === "error" ? "border-red-400 bg-red-950/95 text-red-100" : type === "warn" ? "border-amber-400 bg-amber-950/95 text-amber-100" : "border-emerald-400 bg-[#042F21]/95 text-emerald-100";
+      el.className = "rounded-xl border px-4 py-3 text-xs font-bold shadow-xl backdrop-blur " + cls;
+      el.textContent = msg; box.appendChild(el); setTimeout(() => el.remove(), 4200);
+    }
+
+    // Hàm hash & sinh token an toàn trên mọi môi trường (kể cả http:// và file://)
+    async function sha256(text) {
+      if (window.crypto?.subtle) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return "fnv_" + (h >>> 0).toString(16);
+    }
+
+    function genSecureToken() {
+      if (window.crypto?.getRandomValues) {
+        const arr = new Uint8Array(12); crypto.getRandomValues(arr);
+        return Array.from(arr, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+      }
+      return (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).toUpperCase();
+    }
+
+    function getParticipantId() {
+      let id = localStorage.getItem("egr_participant_id");
+      if (!id) { id = "usr_" + genSecureToken().slice(0, 10); localStorage.setItem("egr_participant_id", id); }
+      return id;
+    }
+
+    // ====== STORAGE AN TOÀN (INDEXEDDB + DỰ PHÒNG BỘ NHỚ ĐỂ KHÔNG BAO GIỜ TRỐNG) ======
+    const DB_NAME = "egreen_cbl_v5";
+    let db = null;
+    const memFallback = { analyses: [], stations: [], classes: [...CBL_CLASSES], transactions: [], reward_config: [...DEFAULT_RATES], wallets: [], cash_payouts: [], vouchers_catalog: [...DEFAULT_VOUCHERS], user_vouchers: [], qr_campaigns: [{ ...DEFAULT_CAMPAIGN }], partners: [], redemption_logs: [], notifications: [], audit_logs: [] };
+    const STORES = Object.keys(memFallback);
+
+    function openDB() {
+      if (db) return Promise.resolve(db);
+      return new Promise((resolve) => {
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const d = e.target.result;
+            STORES.forEach(s => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: "id" }); });
+          };
+          req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+          req.onerror = () => resolve(null);
+        } catch { resolve(null); }
+      });
+    }
+
+    async function dbGetAll(store) {
+      await openDB();
+      if (!db) return memFallback[store] || [];
+      return new Promise((r) => {
+        try {
+          const req = db.transaction(store, "readonly").objectStore(store).getAll();
+          req.onsuccess = () => r(req.result || []);
+          req.onerror = () => r(memFallback[store] || []);
+        } catch { r(memFallback[store] || []); }
+      });
+    }
+
+    async function dbGet(store, id) {
+      await openDB();
+      if (!db) return (memFallback[store] || []).find(x => x.id === id) || null;
+      return new Promise((r) => {
+        try {
+          const req = db.transaction(store, "readonly").objectStore(store).get(id);
+          req.onsuccess = () => r(req.result || null);
+          req.onerror = () => r(null);
+        } catch { r(null); }
+      });
+    }
+
+    async function dbPut(store, item) {
+      const arr = memFallback[store];
+      if (arr) { const i = arr.findIndex(x => x.id === item.id); if (i >= 0) arr[i] = item; else arr.push(item); }
+      await openDB();
+      if (!db) return;
+      return new Promise((res) => {
+        try {
+          const tx = db.transaction(store, "readwrite");
+          tx.objectStore(store).put(item);
+          tx.oncomplete = () => res();
+          tx.onerror = () => res();
+        } catch { res(); }
+      });
+    }
+
+    async function dbDelete(store, id) {
+      if (memFallback[store]) memFallback[store] = memFallback[store].filter(x => x.id !== id);
+      await openDB();
+      if (!db) return;
+      return new Promise((res) => {
+        try {
+          const tx = db.transaction(store, "readwrite");
+          tx.objectStore(store).delete(id);
+          tx.oncomplete = () => res();
+          tx.onerror = () => res();
+        } catch { res(); }
+      });
+    }
+
+    async function ensureClassesAndDefaults() {
+      const existingClasses = await dbGetAll("classes");
+      if (existingClasses.length === 0) {
+        for (const c of CBL_CLASSES) await dbPut("classes", c);
+      }
+      if ((await dbGetAll("reward_config")).length === 0) for (const r of DEFAULT_RATES) await dbPut("reward_config", r);
+      if ((await dbGetAll("vouchers_catalog")).length === 0) for (const v of DEFAULT_VOUCHERS) await dbPut("vouchers_catalog", v);
+      if ((await dbGetAll("qr_campaigns")).length === 0) await dbPut("qr_campaigns", DEFAULT_CAMPAIGN);
+      if ((await dbGetAll("partners")).length === 0) {
+        await dbPut("partners", { id: "pt_demo", name: "Trà sữa Xanh Partner", address: "Gần THPT Chuyên Bình Long", username: "staff_trasua", passHash: await sha256("egr_partner_123456"), active: true });
+      }
+      if (!localStorage.getItem("egr_budget_total")) localStorage.setItem("egr_budget_total", "2000000");
+    }
+
+    async function getOrCreateWallet(userId) {
+      let w = await dbGet("wallets", userId);
+      if (!w) { w = { id: userId, gpAvail: 0, gpEarned: 0, gpSpent: 0, cashAvail: 0, cashPending: 0, cashPaid: 0, cashTotal: 0 }; await dbPut("wallets", w); }
+      return w;
+    }
+    async function logAudit(action, detail) { await dbPut("audit_logs", { id: "AUD-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), action, detail, at: new Date().toISOString() }); }
+
+    // ====== PWA & PUSH NOTIFICATIONS ======
+    let swReg = null;
+    async function registerServiceWorker() {
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        try { swReg = await navigator.serviceWorker.register("./sw.js"); } catch {}
+      }
+      updatePushStatusUI();
+    }
+    function getNotifPrefs() { try { return { voucher: true, points: true, cash: true, rank: true, ...JSON.parse(localStorage.getItem("egr_notif_prefs") || "{}") }; } catch { return { voucher: true, points: true, cash: true, rank: true }; } }
+    function saveNotifPrefs() { localStorage.setItem("egr_notif_prefs", JSON.stringify({ voucher: document.getElementById("np-voucher").checked, points: document.getElementById("np-points").checked, cash: document.getElementById("np-cash").checked, rank: document.getElementById("np-rank").checked })); showToast("Đã lưu tùy chọn thông báo!"); }
+    function updatePushStatusUI() {
+      const lbl = document.getElementById("push-status-label"); if (!lbl) return;
+      if (location.protocol === "file:") { lbl.textContent = "Mở file:// (Hãy đưa lên HTTPS/localhost để bật Push về điện thoại)"; return; }
+      if (!("Notification" in window)) { lbl.textContent = "Trình duyệt không hỗ trợ Notification"; return; }
+      lbl.textContent = Notification.permission === "granted" ? "✅ Đã bật thông báo về thiết bị!" : Notification.permission === "denied" ? "🚫 Quyền thông báo đang bị chặn" : "🔔 Sẵn sàng bật thông báo";
+    }
+    async function requestDevicePushPermission() {
+      if (location.protocol === "file:") return showToast("Mở qua file:// bị chặn Push hệ điều hành. Đưa lên Netlify Drop (HTTPS) để nhận thông báo về điện thoại!", "warn");
+      if (!("Notification" in window)) return showToast("Trình duyệt không hỗ trợ Notification.", "error");
+      const perm = await Notification.requestPermission(); updatePushStatusUI();
+      if (perm === "granted") await pushEcoNotification("🌱 E-GREEN STATION", "Đã bật thông báo thành công!", "voucher");
+      else showToast("Bạn đã từ chối thông báo thiết bị.", "warn");
+    }
+    async function pushEcoNotification(title, message, type = "voucher", voucherId = null) {
+      const prefs = getNotifPrefs(); if (prefs[type] === false) return;
+      await dbPut("notifications", { id: "NTF-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), userId: getParticipantId(), title, message, type, voucherId, readAt: null, createdAt: new Date().toISOString() });
+      await refreshNotifBadge();
+      if ("Notification" in window && Notification.permission === "granted") {
+        const opts = { body: message, tag: "egreen-" + Date.now(), data: { voucherId } };
+        try { if (swReg?.showNotification) await swReg.showNotification(title, opts); else new Notification(title, opts); } catch {}
+      }
+    }
+    async function refreshNotifBadge() {
+      const unread = (await dbGetAll("notifications")).filter(n => n.userId === getParticipantId() && !n.readAt).length;
+      const b = document.getElementById("notif-unread-badge"); b.textContent = unread; b.classList.toggle("hidden", unread === 0);
+    }
+    async function openNotificationCenter() {
+      const prefs = getNotifPrefs();
+      document.getElementById("np-voucher").checked = prefs.voucher; document.getElementById("np-points").checked = prefs.points;
+      document.getElementById("np-cash").checked = prefs.cash; document.getElementById("np-rank").checked = prefs.rank;
+      updatePushStatusUI();
+      const list = (await dbGetAll("notifications")).filter(n => n.userId === getParticipantId()).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      document.getElementById("notif-list").innerHTML = list.map(n => `<div onclick='${n.voucherId ? `closeNotificationCenter();openVoucherById("${n.voucherId}")` : "closeNotificationCenter();openRewardsTab(\"wallet\")"}' class="cursor-pointer rounded-xl border p-3 ${n.readAt ? "border-emerald-500/15 bg-[#02140E]/50 opacity-75" : "border-emerald-400/50 bg-emerald-950/60"}"><div class="flex justify-between font-bold text-emerald-300"><span>${n.title}</span><span class="text-[10px]">${new Date(n.createdAt).toLocaleTimeString("vi-VN")}</span></div><p class="mt-1 text-white">${n.message}</p></div>`).join("") || `<div class="p-6 text-center text-emerald-200/60">Chưa có thông báo nào.</div>`;
+      document.getElementById("notif-modal").classList.remove("hidden"); document.getElementById("notif-modal").classList.add("flex");
+    }
+    function closeNotificationCenter() { document.getElementById("notif-modal").classList.add("hidden"); document.getElementById("notif-modal").classList.remove("flex"); }
+    async function markAllNotifsRead() { for (const n of await dbGetAll("notifications")) if (!n.readAt) { n.readAt = new Date().toISOString(); await dbPut("notifications", n); } await refreshNotifBadge(); openNotificationCenter(); }
+
+    // ====== QR GENERATOR ======
+    function createQRSvg(text, size = 180) { const qr = qrcode(0, "M"); qr.addData(text); qr.make(); return qr.createSvgTag({ scalable: true, margin: 2 }).replace("<svg ", `<svg width="${size}" height="${size}" `); }
+    function downloadQRPng(text, filename, titleText = "E-GREEN STATION") {
+      const qr = qrcode(0, "M"); qr.addData(text); qr.make(); const count = qr.getModuleCount(), scale = 10, pad = 32, c = document.createElement("canvas");
+      c.width = count * scale + pad * 2; c.height = count * scale + pad * 2 + 40; const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height); ctx.fillStyle = "#042F21";
+      for (let r = 0; r < count; r++) for (let col = 0; col < count; col++) if (qr.isDark(r, col)) ctx.fillRect(pad + col * scale, pad + r * scale, scale, scale);
+      ctx.fillStyle = "#10B981"; ctx.font = "bold 14px Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.fillText(titleText, c.width / 2, c.height - 14);
+      const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = filename; a.click();
+    }
+    function downloadQRSvg(text, filename) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([createQRSvg(text, 400)], { type: "image/svg+xml;charset=utf-8" })); a.download = filename; a.click(); }
+
+    // ====== ĐIỀU HƯỚNG & QUICK AI MODE ======
+    function initQuickAIModeUI() {
+      const m = localStorage.getItem("egr_ai_mode") || "local", k = localStorage.getItem("egr_ai_key") || "";
+      document.getElementById("quick-ai-mode").value = m; document.getElementById("quick-ai-key").value = k;
+      document.getElementById("quick-key-bar").classList.toggle("hidden", m === "local");
+    }
+    function syncQuickAIMode() { const m = document.getElementById("quick-ai-mode").value; localStorage.setItem("egr_ai_mode", m); document.getElementById("quick-key-bar").classList.toggle("hidden", m === "local"); }
+    function saveQuickKey() { localStorage.setItem("egr_ai_key", document.getElementById("quick-ai-key").value.trim()); showToast("Đã lưu API Key! AI Gemini 2.5 Flash đã sẵn sàng."); }
+
+    function showPage(page) {
+      document.querySelectorAll(".page-section").forEach(s => s.classList.add("hidden"));
+      document.getElementById("page-" + page).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach(b => { b.classList.toggle("text-emerald-300", b.dataset.page === page); b.classList.toggle("bg-emerald-500/15", b.dataset.page === page); b.classList.toggle("text-emerald-100/80", b.dataset.page !== page); });
+      if (page !== "scanner") singleStopCamera();
+      if (page !== "multiscan") multiStopCamera();
+      if (page !== "rewards") stopAllQRScanners();
+      if (page === "scanner") initQuickAIModeUI();
+      if (page === "home") refreshHomeStats();
+      if (page === "map") initOrRefreshMapPage();
+      if (page === "rewards") renderRewardsPage();
+      if (page === "challenge") renderChallengePage();
+      if (page === "analytics") renderAnalytics();
+      if (page === "admin") checkAdminView();
+    }
+    function openRewardsTab(tab) { showPage("rewards"); const btn = document.querySelector(`.rw-tab[data-rtab="${tab}"]`); if (btn) switchRewardsTab(tab, btn); }
+    function switchRewardsTab(tab, btn) { stopAllQRScanners(); document.querySelectorAll(".rw-panel").forEach(p => p.classList.add("hidden")); document.getElementById("rtab-" + tab).classList.remove("hidden"); document.querySelectorAll(".rw-tab").forEach(b => b.className = "rw-tab rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-emerald-200"); btn.className = "rw-tab rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-slate-950"; renderRewardsPage(); }
+
+    // TÍNH ĐIỂM CÁC LỚP & HIỂN THỊ NGAY TRÊN TRANG CHỦ
+    async function computeClassStats() {
+      let classes = await dbGetAll("classes");
+      if (classes.length === 0) { classes = [...CBL_CLASSES]; }
+      const txs = (await dbGetAll("transactions")).filter(t => t.status === "VERIFIED");
+      return classes.map((c, idx) => {
+        const my = txs.filter(t => t.classId === c.id);
+        return {
+          ...c,
+          order: typeof c.order === "number" ? c.order : idx,
+          grade: c.grade || c.name.replace("Lớp ", "").slice(0, 2),
+          points: my.reduce((s, t) => s + (t.classPoints || 0), 0),
+          items: my.reduce((s, t) => s + t.qty, 0),
+          weight: Number(my.reduce((s, t) => s + t.weight, 0).toFixed(2)),
+          batteries: my.filter(t => t.category === "BATTERY").reduce((s, t) => s + t.qty, 0),
+          hasDemo: my.some(t => t.isDemo)
+        };
+      }).sort((a, b) => b.points - a.points || a.order - b.order);
+    }
+
+    async function refreshHomeStats() {
+      const [analyses, vouchers, classStats] = await Promise.all([dbGetAll("analyses"), dbGetAll("user_vouchers"), computeClassStats()]);
+      const uid = getParticipantId(), w = await getOrCreateWallet(uid);
+      document.getElementById("home-total-analyses").textContent = analyses.length;
+      document.getElementById("home-total-classes").textContent = classStats.length;
+      document.getElementById("home-my-gp").textContent = w.gpAvail;
+      document.getElementById("home-my-vouchers").textContent = vouchers.filter(v => v.userId === uid && v.status === "UNUSED" && new Date(v.expiresAt) >= new Date()).length;
+
+      // Render 24 lớp chia theo 3 khối ngay trên Trang chủ
+      document.getElementById("home-classes-grid").innerHTML = ["10", "11", "12"].map(g => {
+        const list = classStats.filter(c => c.grade === g);
+        return `
+          <div class="rounded-2xl border border-emerald-500/25 bg-[#02140E]/75 p-4 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-emerald-500/20 pb-2">
+              <strong class="text-sm font-black text-emerald-300">KHỐI ${g} (${list.length} lớp)</strong>
+              <span class="text-[11px] text-[#A7F3D0]">Bấm lớp để nộp rác</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              ${list.map(c => `
+                <button onclick='openDropoffModal(null, "${c.id}")' class="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-[#042F21]/70 px-3 py-2 text-left text-xs hover:border-emerald-400">
+                  <strong class="text-white">${c.name}</strong>
+                  <span class="font-bold text-emerald-400">${c.points}đ</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>`;
+      }).join("");
+
+      await refreshNotifBadge();
+    }
+
+    // ====== CLOUD GEMINI / OPENAI VISION ======
+    async function callCloudVision(dataUrl, isMulti) {
+      const mode = localStorage.getItem("egr_ai_mode") || "local", key = localStorage.getItem("egr_ai_key") || "";
+      if (mode === "local" || !key) return null;
+      const [meta, b64] = dataUrl.split(","), mime = meta.match(/:(.*?);/)[1];
+      const ratesDesc = DEFAULT_RATES.map(r => `${r.id}: ${r.name}`).join("; ");
+      const prompt = isMulti
+        ? `Phân tích ảnh và PHÁT HIỆN TỪNG VẬT THỂ (tối đa 12 vật thể), ghép với matched_rate_id trong [${ratesDesc}] hoặc null. Trả về JSON: { "objects": [{ "name": string, "category": "BATTERY"|"CABLE_ACCESSORY"|"ELECTRONIC_DEVICE"|"ELECTRONIC_COMPONENT"|"OTHER", "matched_rate_id": string|null, "description": string, "confidence": number, "damaged_battery": boolean, "box_2d": [ymin, xmin, ymax, xmax] }] }`
+        : `Nhận diện CHÍNH XÁC vật thể trong ảnh, ghép matched_rate_id trong [${ratesDesc}] hoặc null. Trả về JSON: { "waste_name": string, "waste_category": "BATTERY"|"CABLE_ACCESSORY"|"ELECTRONIC_DEVICE"|"ELECTRONIC_COMPONENT"|"OTHER", "matched_rate_id": string|null, "waste_description": string, "recyclability": string, "recycling_guidance": string, "confidence_score": number, "damaged_battery": boolean }`;
+
+      if (mode === "gemini") {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: b64 } }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } })
+        });
+        const j = await res.json(); if (!res.ok) throw new Error(j.error?.message || "Lỗi Gemini API");
+        return JSON.parse(j.candidates[0].content.parts[0].text);
+      } else {
+        const res = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+          body: JSON.stringify({ model: "gpt-4o-mini", temperature: 0.1, response_format: { type: "json_object" }, messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: dataUrl } }] }] })
+        });
+        const j = await res.json(); if (!res.ok) throw new Error(j.error?.message || "Lỗi OpenAI API");
+        return JSON.parse(j.choices[0].message.content);
+      }
+    }
+
+    // ====== SINGLE SCANNER ======
+    let singleMode = "camera", singleStream = null, singleDataUrl = null, singleConfirmed = false;
+    function singleSwitchMode(m) { singleMode = m; singleReset(); document.getElementById("single-btn-cam").className = m === "camera" ? "rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950" : "rounded-xl border border-emerald-500/30 bg-white/5 px-5 py-3 text-sm font-bold text-emerald-200"; document.getElementById("single-btn-up").className = m === "upload" ? "rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950" : "rounded-xl border border-emerald-500/30 bg-white/5 px-5 py-3 text-sm font-bold text-emerald-200"; document.getElementById("single-open-cam").classList.toggle("hidden", m !== "camera"); document.getElementById("single-dropzone").classList.toggle("hidden", m !== "upload"); }
+    async function singleStartCamera() { try { singleStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); const v = document.getElementById("single-video"); v.srcObject = singleStream; v.classList.remove("hidden"); document.getElementById("single-open-cam").classList.add("hidden"); document.getElementById("single-capture").classList.remove("hidden"); document.getElementById("single-laser").classList.remove("hidden"); } catch { showToast("Không thể truy cập camera.", "error"); } }
+    function singleStopCamera() { if (singleStream) { singleStream.getTracks().forEach(t => t.stop()); singleStream = null; } document.getElementById("single-video").classList.add("hidden"); document.getElementById("single-laser").classList.add("hidden"); }
+    function singleCapture() { const v = document.getElementById("single-video"), c = document.getElementById("single-canvas"); c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720; c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); singleDataUrl = c.toDataURL("image/jpeg", 0.9); singleStopCamera(); const img = document.getElementById("single-preview"); img.src = singleDataUrl; img.classList.remove("hidden"); document.getElementById("single-capture").classList.add("hidden"); document.getElementById("single-retake").classList.remove("hidden"); document.getElementById("single-confirm").classList.remove("hidden"); }
+    function singleRetake() { singleReset(); singleStartCamera(); }
+    function singleConfirm() { singleConfirmed = true; document.getElementById("single-retake").classList.add("hidden"); document.getElementById("single-confirm").classList.add("hidden"); document.getElementById("single-clear").classList.remove("hidden"); document.getElementById("single-analyze").classList.remove("hidden"); }
+    function singleHandleFile(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { singleDataUrl = r.result; singleConfirmed = true; document.getElementById("single-dropzone").classList.add("hidden"); const img = document.getElementById("single-preview"); img.src = singleDataUrl; img.classList.remove("hidden"); document.getElementById("single-clear").classList.remove("hidden"); document.getElementById("single-analyze").classList.remove("hidden"); }; r.readAsDataURL(f); }
+    function singleReset() { singleStopCamera(); singleDataUrl = null; singleConfirmed = false; document.getElementById("single-preview").classList.add("hidden"); ["single-capture", "single-retake", "single-confirm", "single-clear", "single-analyze", "single-error"].forEach(id => document.getElementById(id).classList.add("hidden")); document.getElementById("single-open-cam").classList.toggle("hidden", singleMode !== "camera"); document.getElementById("single-dropzone").classList.toggle("hidden", singleMode !== "upload"); document.getElementById("single-file").value = ""; }
+
+    async function singleRunAI() {
+      if (!singleDataUrl || !singleConfirmed) return;
+      const prog = document.getElementById("single-progress"), ptxt = document.getElementById("single-progress-text"), dlWrap = document.getElementById("single-dl-wrap"), dlBar = document.getElementById("single-dl-bar");
+      prog.classList.remove("hidden"); document.getElementById("single-laser").classList.remove("hidden"); document.getElementById("single-error").classList.add("hidden");
+      try {
+        const imgEl = document.getElementById("single-preview"); let resObj;
+        if (!window.EcoLocalAI.checkImageQuality(imgEl).ok) {
+          resObj = { wasteName: "Ảnh mờ hoặc thiếu sáng", wasteCategory: "OTHER", matchedRateId: null, wasteDescription: "Chưa đủ chi tiết quan sát.", confidenceScore: 20, statusTitle: "Vui lòng chụp lại với ánh sáng tốt hơn.", verificationStatus: "REJECTED_QUALITY", damaged: false };
+        } else {
+          ptxt.textContent = "Đang phân tích hình ảnh bằng AI Vision...";
+          const cloud = await callCloudVision(singleDataUrl, false);
+          if (cloud) {
+            resObj = { wasteName: cloud.waste_name, wasteCategory: cloud.waste_category, matchedRateId: cloud.matched_rate_id, wasteDescription: cloud.waste_description, recyclability: cloud.recyclability, guidance: cloud.recycling_guidance, confidenceScore: Math.round(cloud.confidence_score), damaged: !!cloud.damaged_battery };
+          } else {
+            dlWrap.classList.remove("hidden");
+            const localRes = await window.EcoLocalAI.classifyWhole(singleDataUrl, (pct) => { ptxt.textContent = "Đang tải mô hình AI (lần đầu): " + pct + "%"; dlBar.style.width = pct + "%"; });
+            dlWrap.classList.add("hidden"); const top = localRes.top;
+            resObj = { wasteName: top.name, wasteCategory: top.cat, matchedRateId: top.rateId, wasteDescription: "Nhận diện từ đặc điểm hình dạng bề ngoài qua AI Vision (18 nhóm vật phẩm).", confidenceScore: localRes.confidence, damaged: false };
+          }
+          resObj.verificationStatus = resObj.wasteCategory === "OTHER" ? "UNSUPPORTED" : resObj.confidenceScore < 42 ? "NEEDS_VERIFICATION" : "VERIFIED";
+          resObj.statusTitle = resObj.verificationStatus === "UNSUPPORTED" ? "Vật thể không thuộc danh mục rác điện tử hỗ trợ." : resObj.verificationStatus === "NEEDS_VERIFICATION" ? "Phát hiện vật thể nhưng độ tin cậy thấp, cần xác minh." : "ĐÃ PHÂN TÍCH THÀNH CÔNG!";
+        }
+        const itemCode = "ITEM-" + genSecureToken().slice(0, 6), info = CAT_INFO[resObj.wasteCategory] || CAT_INFO.OTHER;
+        const warning = resObj.damaged ? "PIN BẤT THƯỜNG/PHỒNG RÒ RỈ: Không tự tháo rời, báo người phụ trách xử lý an toàn!" : info.warning;
+        const record = { id: itemCode, userId: getParticipantId(), wasteName: resObj.wasteName, wasteCategory: resObj.wasteCategory, matchedRateId: resObj.matchedRateId, wasteDescription: resObj.wasteDescription, confidenceScore: resObj.confidenceScore, recyclingGuidance: resObj.guidance || info.guidance, safetyWarning: warning, verificationStatus: resObj.verificationStatus, createdAt: new Date().toISOString() };
+        await dbPut("analyses", record); await refreshHomeStats();
+
+        document.getElementById("single-placeholder").classList.add("hidden"); document.getElementById("single-result").classList.remove("hidden");
+        document.getElementById("sres-title").textContent = resObj.statusTitle; document.getElementById("sres-conf").textContent = record.confidenceScore + "%";
+        document.getElementById("sres-id").textContent = record.id; document.getElementById("sres-name").textContent = record.wasteName;
+        document.getElementById("sres-cat").textContent = info.label; document.getElementById("sres-desc").textContent = record.wasteDescription;
+        document.getElementById("sres-recycle").textContent = resObj.recyclability || info.recycle;
+        document.getElementById("sres-guide").textContent = record.recyclingGuidance;
+
+        const estBox = document.getElementById("sres-reward-est");
+        const matchedRate = resObj.matchedRateId ? await dbGet("reward_config", resObj.matchedRateId) : null;
+        if (matchedRate && !resObj.damaged && resObj.wasteCategory !== "OTHER") {
+          estBox.innerHTML = `💎 <strong>Ước tính quy đổi khi nộp trạm (${matchedRate.name}):</strong> <span class="text-white font-bold">${matchedRate.gp} GREEN POINTS</span> hoặc <span class="text-green-300 font-bold">${matchedRate.cash.toLocaleString("vi-VN")} VNĐ</span>`;
+          estBox.classList.remove("hidden");
+        } else estBox.classList.add("hidden");
+
+        const wBox = document.getElementById("sres-warn-box"); if (warning) { document.getElementById("sres-warn").textContent = warning; wBox.classList.remove("hidden"); } else wBox.classList.add("hidden");
+        document.getElementById("sres-goto-map").onclick = () => openDropoffModal(record);
+        document.getElementById("sres-mailto").href = `mailto:lephamhoanganh1234887@gmail.com?subject=${encodeURIComponent("[E-GREEN STATION] Báo cáo rác thải điện tử")}&body=${encodeURIComponent(`Mã: ${record.id}\nVật thể: ${record.wasteName}\nNhóm: ${info.label}`)}`;
+      } catch (err) { const el = document.getElementById("single-error"); el.textContent = err.message; el.classList.remove("hidden"); }
+      finally { prog.classList.add("hidden"); dlWrap.classList.add("hidden"); document.getElementById("single-laser").classList.add("hidden"); }
+    }
+
+    // ====== MULTI-SCAN ======
+    let multiMode = "camera", multiStream = null, multiDataUrl = null;
+    function multiSwitchMode(m) { multiMode = m; multiReset(); document.getElementById("multi-btn-cam").className = m === "camera" ? "rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950" : "rounded-xl border border-emerald-500/30 bg-white/5 px-5 py-2.5 text-sm font-bold text-emerald-200"; document.getElementById("multi-btn-up").className = m === "upload" ? "rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950" : "rounded-xl border border-emerald-500/30 bg-white/5 px-5 py-2.5 text-sm font-bold text-emerald-200"; document.getElementById("multi-open-cam").classList.toggle("hidden", m !== "camera"); document.getElementById("multi-dropzone").classList.toggle("hidden", m !== "upload"); }
+    async function multiStartCamera() { try { multiStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); const v = document.getElementById("multi-video"); v.srcObject = multiStream; v.classList.remove("hidden"); document.getElementById("multi-open-cam").classList.add("hidden"); document.getElementById("multi-capture").classList.remove("hidden"); document.getElementById("multi-laser").classList.remove("hidden"); } catch { showToast("Không thể truy cập camera.", "error"); } }
+    function multiStopCamera() { if (multiStream) { multiStream.getTracks().forEach(t => t.stop()); multiStream = null; } document.getElementById("multi-video").classList.add("hidden"); document.getElementById("multi-laser").classList.add("hidden"); }
+    function multiCapture() { const v = document.getElementById("multi-video"), c = document.getElementById("multi-capture-canvas"); c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720; c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); multiDataUrl = c.toDataURL("image/jpeg", 0.9); multiStopCamera(); showMultiPreview(multiDataUrl); }
+    function multiHandleFile(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { multiDataUrl = r.result; showMultiPreview(multiDataUrl); }; r.readAsDataURL(f); }
+    function showMultiPreview(url) { const img = document.getElementById("multi-preview"); img.src = url; img.classList.remove("hidden"); document.getElementById("multi-open-cam").classList.add("hidden"); document.getElementById("multi-dropzone").classList.add("hidden"); document.getElementById("multi-capture").classList.add("hidden"); document.getElementById("multi-clear").classList.remove("hidden"); document.getElementById("multi-start").classList.remove("hidden"); }
+    function multiReset() { multiStopCamera(); multiDataUrl = null; document.getElementById("multi-preview").classList.add("hidden"); document.getElementById("multi-overlay-canvas").classList.add("hidden"); ["multi-capture", "multi-clear", "multi-start", "multi-error"].forEach(id => document.getElementById(id).classList.add("hidden")); document.getElementById("multi-open-cam").classList.toggle("hidden", multiMode !== "camera"); document.getElementById("multi-dropzone").classList.toggle("hidden", multiMode !== "upload"); document.getElementById("multi-file").value = ""; }
+    function drawMultiBoxes(imgEl, detections) {
+      const canvas = document.getElementById("multi-overlay-canvas"), rect = imgEl.getBoundingClientRect();
+      canvas.width = rect.width; canvas.height = rect.height; canvas.classList.remove("hidden");
+      const ctx = canvas.getContext("2d"); ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const natRatio = imgEl.naturalWidth / imgEl.naturalHeight, boxRatio = rect.width / rect.height;
+      let drawW = rect.width, drawH = rect.height, offX = 0, offY = 0;
+      if (natRatio > boxRatio) { drawH = rect.width / natRatio; offY = (rect.height - drawH) / 2; } else { drawW = rect.height * natRatio; offX = (rect.width - drawW) / 2; }
+      detections.forEach((d, idx) => {
+        if (!d.boxNorm) return;
+        const [ymin, xmin, ymax, xmax] = d.boxNorm, x = offX + (xmin / 1000) * drawW, y = offY + (ymin / 1000) * drawH, w = ((xmax - xmin) / 1000) * drawW, h = ((ymax - ymin) / 1000) * drawH;
+        const color = d.category === "OTHER" ? "#F59E0B" : "#10B981"; ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.strokeRect(x, y, w, h);
+        const label = `#${idx + 1} ${d.name.slice(0, 18)}`; ctx.font = "bold 11px Segoe UI"; const tw = ctx.measureText(label).width + 10;
+        const ly = y > 22 ? y - 20 : y + 2; ctx.fillStyle = color; ctx.fillRect(x, ly, tw, 19); ctx.fillStyle = "#02140E"; ctx.fillText(label, x + 5, ly + 13);
+      });
+    }
+    async function runMultiScan() {
+      if (!multiDataUrl) return;
+      const prog = document.getElementById("multi-progress"), ptxt = document.getElementById("multi-progress-text"), dlWrap = document.getElementById("multi-dl-wrap"), dlBar = document.getElementById("multi-dl-bar");
+      prog.classList.remove("hidden"); document.getElementById("multi-laser").classList.remove("hidden"); document.getElementById("multi-error").classList.add("hidden");
+      try {
+        const imgEl = document.getElementById("multi-preview");
+        if (!window.EcoLocalAI.checkImageQuality(imgEl).ok) throw new Error("Ảnh quá mờ hoặc thiếu sáng.");
+        let objects = []; const cloud = await callCloudVision(multiDataUrl, true);
+        if (cloud && Array.isArray(cloud.objects)) {
+          const srcC = document.createElement("canvas"); srcC.width = imgEl.naturalWidth; srcC.height = imgEl.naturalHeight; srcC.getContext("2d").drawImage(imgEl, 0, 0);
+          objects = cloud.objects.map(o => {
+            let cropUrl = multiDataUrl;
+            if (Array.isArray(o.box_2d) && o.box_2d.length === 4) {
+              const [ymin, xmin, ymax, xmax] = o.box_2d, cx = Math.max(0, (xmin / 1000) * srcC.width), cy = Math.max(0, (ymin / 1000) * srcC.height), cw = Math.max(20, ((xmax - xmin) / 1000) * srcC.width), ch = Math.max(20, ((ymax - ymin) / 1000) * srcC.height);
+              const cc = document.createElement("canvas"); cc.width = cw; cc.height = ch; cc.getContext("2d").drawImage(srcC, cx, cy, cw, ch, 0, 0, cw, ch); cropUrl = cc.toDataURL("image/jpeg", 0.9);
+            }
+            return { name: o.name, category: o.category, rateId: o.matched_rate_id, confidence: Math.round(o.confidence), boxNorm: o.box_2d, cropUrl };
+          });
+        } else {
+          dlWrap.classList.remove("hidden");
+          const lm = await window.EcoLocalAI.detectAndClassifyMulti(imgEl, multiDataUrl, (msg, pct) => { ptxt.textContent = msg; dlBar.style.width = pct + "%"; });
+          dlWrap.classList.add("hidden");
+          if (lm.fallbackWhole || !lm.boxes.length) {
+            const w = await window.EcoLocalAI.classifyWhole(multiDataUrl, () => {});
+            objects = [{ name: w.top.name, category: w.top.cat, rateId: w.top.rateId, confidence: w.confidence, boxNorm: null, cropUrl: multiDataUrl }];
+          } else objects = lm.boxes;
+        }
+        drawMultiBoxes(imgEl, objects);
+        const cards = [];
+        for (const o of objects) {
+          const itemCode = "ITEM-" + genSecureToken().slice(0, 6);
+          await dbPut("analyses", { id: itemCode, userId: getParticipantId(), wasteName: o.name, wasteCategory: o.category, matchedRateId: o.rateId, confidenceScore: o.confidence, verificationStatus: o.category === "OTHER" ? "UNSUPPORTED" : "VERIFIED", createdAt: new Date().toISOString() });
+          cards.push(`<div class="flex gap-3 rounded-xl border border-emerald-500/25 bg-[#02140E]/75 p-3 text-xs"><img src="${o.cropUrl}" class="h-16 w-16 rounded-lg object-cover"/><div class="flex-1"><strong class="text-white">${o.name}</strong> (${o.confidence}%)<br/>Mã: <code>${itemCode}</code><br/>${o.category !== "OTHER" ? `<button onclick='openDropoffModal({id:"${itemCode}", matchedRateId:"${o.rateId || ""}"})' class="mt-1 rounded bg-emerald-500 px-2 py-1 font-bold text-slate-950">🎁 Nộp nhận thưởng</button>` : `<span class="text-amber-300">Không hỗ trợ</span>`}</div></div>`);
+        }
+        document.getElementById("multi-placeholder").classList.add("hidden"); document.getElementById("multi-results-wrap").classList.remove("hidden");
+        document.getElementById("multi-total-count").textContent = objects.length; document.getElementById("multi-cards-list").innerHTML = cards.join("");
+        await refreshHomeStats();
+      } catch (err) { const e = document.getElementById("multi-error"); e.textContent = err.message; e.classList.remove("hidden"); }
+      finally { prog.classList.add("hidden"); dlWrap.classList.add("hidden"); document.getElementById("multi-laser").classList.add("hidden"); }
+    }
+
+    // ====== REWARDS, VOUCHERS, QR, PARTNER ======
+    let currentVoucherFilter = "ALL";
+    function setVoucherFilter(f, btn) { currentVoucherFilter = f; document.querySelectorAll(".vf-btn").forEach(b => b.className = "vf-btn rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-emerald-200"); btn.className = "vf-btn rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950"; renderMyVouchers(); }
+
+    async function renderRewardsPage() {
+      const uid = getParticipantId(); document.getElementById("rw-user-id").textContent = uid;
+      const [w, txs, payouts, catalog, campaigns, rates] = await Promise.all([getOrCreateWallet(uid), dbGetAll("transactions"), dbGetAll("cash_payouts"), dbGetAll("vouchers_catalog"), dbGetAll("qr_campaigns"), dbGetAll("reward_config")]);
+      document.getElementById("w-gp-avail").textContent = w.gpAvail; document.getElementById("w-gp-earned").textContent = w.gpEarned; document.getElementById("w-gp-spent").textContent = w.gpSpent; document.getElementById("store-gp-balance").textContent = w.gpAvail;
+      document.getElementById("w-gp-history").innerHTML = txs.filter(t => t.userId === uid && t.rewardMode === "GREEN_POINTS").sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).map(t => `<div class="flex justify-between rounded-lg bg-[#02140E]/70 px-3 py-2"><span>${t.itemName} (x${t.qty}) • <em>${t.status}</em></span><strong class="text-emerald-300">+${t.gpAmount} GP</strong></div>`).join("") || `<div class="text-emerald-200/60">Chưa có giao dịch điểm xanh.</div>`;
+      document.getElementById("w-cash-avail").textContent = w.cashAvail.toLocaleString("vi-VN") + "đ"; document.getElementById("w-cash-pending").textContent = w.cashPending.toLocaleString("vi-VN") + "đ"; document.getElementById("w-cash-paid").textContent = w.cashPaid.toLocaleString("vi-VN") + "đ"; document.getElementById("w-cash-total").textContent = w.cashTotal.toLocaleString("vi-VN") + "đ";
+      document.getElementById("w-cash-history").innerHTML = payouts.filter(p => p.userId === uid).map(p => `<div class="flex justify-between rounded-lg bg-[#02140E]/70 px-3 py-2"><span>Nhận ${p.amount.toLocaleString("vi-VN")}đ</span><strong>${p.status}</strong></div>`).join("") || `<div class="text-emerald-200/60">Chưa có yêu cầu chi trả.</div>`;
+      document.getElementById("voucher-store-grid").innerHTML = catalog.map(vc => `<div class="glass glass-hover rounded-2xl p-5 flex flex-col justify-between gap-4"><div class="space-y-2"><div class="flex justify-between text-[11px]"><span class="rounded bg-emerald-500/20 px-2 py-0.5 font-bold text-emerald-300">${vc.stock} còn</span><span>HSD: ${vc.expiry}</span></div><h4 class="text-lg font-black text-white">${vc.title}</h4><div class="text-2xl font-black text-emerald-400">${vc.value}</div><p class="text-xs text-[#A7F3D0]">🏪 ${vc.provider}</p></div><div><div class="mb-2 text-xs font-bold text-amber-300">Đổi bằng: ${vc.cost} GREEN POINTS</div><button onclick='redeemStoreVoucher("${vc.id}")' ${!vc.active || vc.stock <= 0 ? "disabled" : ""} class="w-full rounded-xl bg-emerald-500 py-2.5 text-xs font-extrabold text-slate-950 disabled:opacity-40">${vc.stock <= 0 ? "Hết" : "ĐỔI NGAY"}</button></div></div>`).join("");
+      await renderMyVouchers();
+      const baseOrigin = location.protocol === "file:" ? "https://your-egreen-domain.netlify.app" : location.origin + location.pathname;
+      document.getElementById("public-campaigns-list").innerHTML = campaigns.map(c => {
+        const claimUrl = `${baseOrigin}?claim=${encodeURIComponent(c.id)}&t=${encodeURIComponent(c.claimToken)}`;
+        return `<div class="rounded-2xl border border-emerald-500/25 bg-[#02140E]/75 p-4 flex flex-wrap gap-4 items-center"><div class="qr-frame">${createQRSvg(claimUrl, 110)}</div><div class="flex-1 space-y-1 text-xs"><div class="font-black text-emerald-300 text-sm">${c.name}</div><div>Ưu đãi: <strong class="text-white">${c.rewardValue}</strong> • Còn: ${Math.max(0, c.maxClaims - c.issued)}/${c.maxClaims}</div><div class="flex flex-wrap gap-2 pt-1"><button onclick='claimCampaignVoucher("${c.id}","${c.claimToken}")' class="rounded-lg bg-emerald-500 px-3 py-1 font-extrabold text-slate-950">⚡ Nhận ngay</button><button onclick='downloadQRPng("${claimUrl}","QR-${c.id}.png","${c.name}")' class="rounded-lg border border-emerald-400/40 px-2.5 py-1 text-emerald-200">Tải PNG</button></div></div></div>`;
+      }).join("");
+      document.getElementById("public-rates-tbody").innerHTML = rates.map(r => `<tr class="border-t border-emerald-500/15"><td class="p-3 font-semibold text-white">${r.name}</td><td class="p-3">${CAT_INFO[r.category]?.label || r.category}</td><td class="p-3 font-bold text-emerald-400">${r.gp} điểm</td><td class="p-3 font-bold text-green-300">${r.cash.toLocaleString("vi-VN")} VNĐ</td><td class="p-3 text-xs">${r.rule} • ${r.active ? "🟢 Mở" : "🔴 Ngưng"}</td></tr>`).join("");
+      checkPartnerView();
+    }
+
+    async function renderMyVouchers() {
+      const uid = getParticipantId(), all = (await dbGetAll("user_vouchers")).filter(v => v.userId === uid).sort((a, b) => new Date(b.issuedAt) - new Date(a.issuedAt)), now = new Date();
+      const filtered = all.map(v => v.status === "UNUSED" && new Date(v.expiresAt + "T23:59:59") < now ? { ...v, status: "EXPIRED" } : v).filter(v => currentVoucherFilter === "ALL" || v.status === currentVoucherFilter);
+      document.getElementById("my-vouchers-grid").innerHTML = filtered.map(v => `<div class="glass rounded-2xl border-2 ${v.status === "UNUSED" ? "border-emerald-400" : "border-slate-600 opacity-75"} p-5 space-y-3"><div class="flex justify-between text-xs"><span class="font-bold text-emerald-300">${v.title}</span><span class="font-extrabold">${v.status === "UNUSED" ? "CHƯA SỬ DỤNG" : v.status === "USED" ? "✓ USED" : "HẾT HẠN"}</span></div><div class="text-2xl font-black text-white">${v.rewardValue}</div><div class="text-center"><div class="qr-frame">${createQRSvg(`EGRV1:${v.voucherCode}:${v.secureToken}`, 130)}</div></div><div class="text-center font-mono text-xs font-bold text-emerald-300">${v.voucherCode}</div><button onclick='openVoucherById("${v.id}")' class="w-full rounded-xl bg-emerald-500 py-2.5 text-xs font-extrabold text-slate-950">MỞ QR ĐỂ SỬ DỤNG</button></div>`).join("") || `<div class="col-span-full rounded-2xl border border-emerald-500/20 p-8 text-center text-sm text-[#A7F3D0]">Bạn chưa có voucher nào.</div>`;
+    }
+
+    async function openVoucherById(id) {
+      const v = await dbGet("user_vouchers", id); if (!v) return;
+      const p = `EGRV1:${v.voucherCode}:${v.secureToken}`;
+      document.getElementById("qfm-title").textContent = v.title; document.getElementById("qfm-value").textContent = v.rewardValue;
+      document.getElementById("qfm-qr-box").innerHTML = createQRSvg(p, 210); document.getElementById("qfm-code").textContent = v.voucherCode;
+      document.getElementById("qfm-meta").textContent = `Trạng thái: ${v.status} • HSD: ${v.expiresAt}`;
+      document.getElementById("qfm-download").onclick = () => downloadQRPng(p, `${v.voucherCode}.png`, v.voucherCode);
+      document.getElementById("qfm-copy").onclick = () => { navigator.clipboard.writeText(v.voucherCode); showToast("Đã sao chép " + v.voucherCode); };
+      document.getElementById("qr-fullscreen-modal").classList.remove("hidden"); document.getElementById("qr-fullscreen-modal").classList.add("flex");
+    }
+    function closeQRFullscreen() { document.getElementById("qr-fullscreen-modal").classList.add("hidden"); document.getElementById("qr-fullscreen-modal").classList.remove("flex"); }
+
+    async function redeemStoreVoucher(id) {
+      const uid = getParticipantId(), w = await getOrCreateWallet(uid), vc = await dbGet("vouchers_catalog", id);
+      if (!vc || !vc.active || vc.stock <= 0) return showToast("Voucher không khả dụng!", "error");
+      if (w.gpAvail < vc.cost) return showToast(`Thiếu ${vc.cost - w.gpAvail} Green Points!`, "error");
+      w.gpAvail = Number((w.gpAvail - vc.cost).toFixed(2)); w.gpSpent = Number((w.gpSpent + vc.cost).toFixed(2)); vc.stock -= 1;
+      const code = "EGR-2026-" + genSecureToken().slice(0, 6), uv = { id: "UV-" + Date.now(), userId: uid, voucherCode: code, secureToken: genSecureToken(), title: vc.title, rewardValue: vc.value, provider: vc.provider, issuedAt: new Date().toISOString(), expiresAt: vc.expiry, status: "UNUSED" };
+      await Promise.all([dbPut("wallets", w), dbPut("vouchers_catalog", vc), dbPut("user_vouchers", uv)]);
+      await pushEcoNotification("🎁 ĐỔI VOUCHER THÀNH CÔNG!", `Đã đổi ${vc.title} (${code}).`, "voucher", uv.id);
+      await renderRewardsPage(); await refreshHomeStats();
+      showCelebration("ĐỔI VOUCHER THÀNH CÔNG!", `Mã: ${code}`, uv.id);
+    }
+
+    async function claimCampaignVoucher(id, tok) {
+      const cmp = await dbGet("qr_campaigns", id); if (!cmp) return showToast("QR không hợp lệ!", "error");
+      cmp.scans = (cmp.scans || 0) + 1;
+      if (cmp.claimToken !== tok || cmp.status !== "ACTIVE" || cmp.issued >= cmp.maxClaims) { cmp.rejected = (cmp.rejected || 0) + 1; await dbPut("qr_campaigns", cmp); return showToast("Chiến dịch hết hạn/hết số lượng!", "error"); }
+      const uid = getParticipantId();
+      if ((await dbGetAll("user_vouchers")).some(v => v.userId === uid && v.campaignId === cmp.id)) return showToast("Bạn đã nhận voucher chiến dịch này rồi!", "warn");
+      cmp.issued += 1; const code = "EGR-2026-" + genSecureToken().slice(0, 6);
+      const uv = { id: "UV-" + Date.now(), userId: uid, campaignId: cmp.id, voucherCode: code, secureToken: genSecureToken(), title: cmp.name, rewardValue: cmp.rewardValue, provider: cmp.provider, issuedAt: new Date().toISOString(), expiresAt: cmp.expiresAt, status: "UNUSED" };
+      await Promise.all([dbPut("qr_campaigns", cmp), dbPut("user_vouchers", uv)]);
+      await pushEcoNotification("🌱 VOUCHER MỚI!", `Nhận ${cmp.rewardValue} từ ${cmp.name}!`, "voucher", uv.id);
+      await renderRewardsPage(); await refreshHomeStats();
+      showCelebration("CHÚC MỪNG! ĐÃ NHẬN VOUCHER MỚI", `Ưu đãi: ${cmp.rewardValue}`, uv.id);
+    }
+    function showCelebration(title, msg, voucherId) { document.getElementById("cel-title").textContent = title; document.getElementById("cel-msg").textContent = msg; document.getElementById("cel-btn").onclick = () => { document.getElementById("celebrate-modal").classList.add("hidden"); openVoucherById(voucherId); }; document.getElementById("celebrate-modal").classList.remove("hidden"); }
+
+    let activeQRScanner = null;
+    async function stopAllQRScanners() { if (activeQRScanner) { try { await activeQRScanner.stop(); } catch {} try { activeQRScanner.clear(); } catch {} activeQRScanner = null; } }
+    async function startClaimQRScanner() { await stopAllQRScanners(); try { activeQRScanner = new Html5Qrcode("qr-claim-reader"); await activeQRScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } }, async (d) => { await stopAllQRScanners(); await processDecodedClaimQR(d); }); } catch (e) { showToast("Lỗi camera QR: " + e, "error"); } }
+    async function startPartnerQRScanner() { await stopAllQRScanners(); try { activeQRScanner = new Html5Qrcode("qr-partner-reader"); await activeQRScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } }, async (d) => { await stopAllQRScanners(); await verifyVoucherForPartner(d); }); } catch (e) { showToast("Lỗi camera QR: " + e, "error"); } }
+    async function scanQRFromFile(e, target) { const f = e.target.files[0]; if (!f) return; try { const t = new Html5Qrcode(target === "claim" ? "qr-claim-reader" : "qr-partner-reader"); const d = await t.scanFile(f, true); if (target === "claim") await processDecodedClaimQR(d); else await verifyVoucherForPartner(d); } catch { showToast("Không đọc được QR từ ảnh!", "error"); } }
+    async function processDecodedClaimQR(text) {
+      if (text.includes("claim=")) { const u = new URL(text.startsWith("http") ? text : "https://x.com/" + text.replace(/^\?/, "?")); return claimCampaignVoucher(u.searchParams.get("claim"), u.searchParams.get("t")); }
+      const cmp = (await dbGetAll("qr_campaigns")).find(x => x.id === text.trim() || x.claimToken === text.trim());
+      if (cmp) return claimCampaignVoucher(cmp.id, cmp.claimToken); showToast("QR không hợp lệ!", "error");
+    }
+    function claimByManualInput() { const v = document.getElementById("manual-claim-input").value.trim(); if (v) processDecodedClaimQR(v); }
+
+    function checkPartnerView() { const s = sessionStorage.getItem("egr_partner_session"); document.getElementById("partner-login-box").classList.toggle("hidden", !!s); document.getElementById("partner-scanner-panel").classList.toggle("hidden", !s); if (s) { const p = JSON.parse(s); document.getElementById("partner-session-info").textContent = `🏪 ${p.name} (NV: ${p.username})`; } }
+    async function loginPartner() { const u = document.getElementById("partner-user-in").value.trim(), pw = document.getElementById("partner-pass-in").value, h = await sha256("egr_partner_" + pw), p = (await dbGetAll("partners")).find(x => x.username === u && x.passHash === h && x.active); if (!p) return showToast("Sai tài khoản đối tác!", "error"); sessionStorage.setItem("egr_partner_session", JSON.stringify(p)); checkPartnerView(); }
+    function logoutPartner() { sessionStorage.removeItem("egr_partner_session"); stopAllQRScanners(); checkPartnerView(); }
+    let pendingRedeem = null;
+    async function verifyVoucherForPartner(raw) {
+      const code = raw.trim(), all = await dbGetAll("user_vouchers");
+      const v = code.startsWith("EGRV1:") ? all.find(x => x.voucherCode === code.split(":")[1] && x.secureToken === code.split(":")[2]) : all.find(x => x.voucherCode === code);
+      const box = document.getElementById("partner-verify-result");
+      if (!v) { box.innerHTML = `<div class="text-red-400 font-black">❌ VOUCHER KHÔNG HỢP LỆ!</div>`; return; }
+      if (v.status !== "UNUSED") { box.innerHTML = `<div class="text-amber-300 font-black">⚠️ VOUCHER ĐÃ SỬ DỤNG HOẶC KHÓA!</div>`; return; }
+      pendingRedeem = v; box.innerHTML = `<div class="space-y-2 text-left"><div class="bg-emerald-500/20 p-2 text-center font-black text-emerald-300 rounded">✅ VOUCHER VALIDATED!</div><p>Mã: <strong>${v.voucherCode}</strong> • ${v.rewardValue}</p><button onclick="confirmPartnerRedeem()" class="w-full rounded-xl bg-emerald-500 py-2.5 font-extrabold text-slate-950">XÁC NHẬN SỬ DỤNG</button></div>`;
+    }
+    async function confirmPartnerRedeem() {
+      if (!pendingRedeem) return; const fresh = await dbGet("user_vouchers", pendingRedeem.id); if (!fresh || fresh.status !== "UNUSED") return;
+      const p = JSON.parse(sessionStorage.getItem("egr_partner_session") || "{}");
+      fresh.status = "USED"; fresh.redeemedAt = new Date().toISOString(); fresh.redeemedBy = p.name;
+      await dbPut("user_vouchers", fresh);
+      await pushEcoNotification("🏪 ĐÃ DÙNG VOUCHER", `Voucher ${fresh.voucherCode} đã dùng tại ${p.name}.`, "voucher", fresh.id);
+      document.getElementById("partner-verify-result").innerHTML = `<div class="text-emerald-300 font-black">🎉 ĐÃ XÁC NHẬN SỬ DỤNG (${fresh.voucherCode})!</div>`; pendingRedeem = null;
+    }
+
+    // ====== MODAL NỘP RÁC & NHẬN TIỀN ======
+    async function openDropoffModal(presetItem = null, presetClassId = null) {
+      let [rates, classes, stations] = await Promise.all([dbGetAll("reward_config"), dbGetAll("classes"), dbGetAll("stations")]);
+      if (classes.length === 0) classes = CBL_CLASSES;
+      if (rates.length === 0) rates = DEFAULT_RATES;
+      document.getElementById("do-rate-id").innerHTML = rates.filter(r => r.active).map(r => `<option value="${r.id}">${r.name} (${r.gp} GP | ${r.cash.toLocaleString("vi-VN")}đ)</option>`).join("");
+      document.getElementById("do-class-id").innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      document.getElementById("do-station-id").innerHTML = stations.length ? stations.map(s => `<option value="${s.id}">${s.name}</option>`).join("") : `<option value="DIRECT">Trạm THPT Chuyên Bình Long</option>`;
+      document.getElementById("do-item-id").value = presetItem?.id || "ITEM-" + genSecureToken().slice(0, 6);
+      if (presetItem?.matchedRateId) document.getElementById("do-rate-id").value = presetItem.matchedRateId;
+      if (presetClassId) document.getElementById("do-class-id").value = presetClassId;
+      document.getElementById("dropoff-modal").classList.remove("hidden"); document.getElementById("dropoff-modal").classList.add("flex");
+    }
+    function closeDropoffModal() { document.getElementById("dropoff-modal").classList.add("hidden"); document.getElementById("dropoff-modal").classList.remove("flex"); }
+    async function submitDropoff() {
+      const itemCode = document.getElementById("do-item-id").value.trim(), rateId = document.getElementById("do-rate-id").value;
+      const rewardMode = document.getElementById("do-reward-mode").value, classId = document.getElementById("do-class-id").value, stationId = document.getElementById("do-station-id").value;
+      const qty = Math.max(1, Number(document.getElementById("do-qty").value) || 1), weight = Math.max(0.01, Number(document.getElementById("do-weight").value) || 0.1);
+      if (!itemCode) return showToast("Cần có mã vật phẩm!", "error");
+      if ((await dbGetAll("transactions")).some(t => t.itemCode === itemCode)) return showToast("Mã vật phẩm này đã nộp rồi!", "error");
+      const rate = (await dbGet("reward_config", rateId)) || DEFAULT_RATES.find(r => r.id === rateId); if (!rate) return;
+      const gpAmount = Number((rate.gp * qty).toFixed(2)), cashAmount = Math.round(rate.cash * qty);
+      await dbPut("transactions", { id: "TX-" + Date.now(), itemCode, userId: getParticipantId(), classId, stationId, rateId: rate.id, itemName: rate.name, category: rate.category, qty, weight, rewardMode, gpAmount, cashAmount, classPoints: Math.max(5, Math.round(gpAmount * 10)), status: "PENDING", createdAt: new Date().toISOString() });
+      closeDropoffModal(); showToast("Đã gửi phiếu chờ Admin xác minh!");
+    }
+
+    async function openPayoutModal() { const w = await getOrCreateWallet(getParticipantId()); document.getElementById("po-avail").textContent = w.cashAvail.toLocaleString("vi-VN") + " VNĐ"; document.getElementById("po-amount").value = w.cashAvail; document.getElementById("payout-modal").classList.remove("hidden"); document.getElementById("payout-modal").classList.add("flex"); }
+    function closePayoutModal() { document.getElementById("payout-modal").classList.add("hidden"); document.getElementById("payout-modal").classList.remove("flex"); }
+    async function submitPayoutRequest() {
+      const uid = getParticipantId(), w = await getOrCreateWallet(uid), amt = Math.round(Number(document.getElementById("po-amount").value) || 0), method = document.getElementById("po-method").value;
+      if (amt <= 0 || amt > w.cashAvail) return showToast("Số dư không đủ!", "error");
+      w.cashAvail -= amt;
+      if (method === "CONVERT_TO_POINTS") { const pts = Number((amt / 1000).toFixed(2)); w.gpAvail = Number((w.gpAvail + pts).toFixed(2)); w.gpEarned = Number((w.gpEarned + pts).toFixed(2)); await dbPut("wallets", w); await dbPut("cash_payouts", { id: "PO-" + Date.now(), userId: uid, amount: amt, method, status: "PAID", createdAt: new Date().toISOString() }); await pushEcoNotification("🌱 QUY ĐỔI THÀNH CÔNG", `+${pts} GP vào ví!`, "points"); }
+      else { w.cashPending += amt; await dbPut("wallets", w); await dbPut("cash_payouts", { id: "PO-" + Date.now(), userId: uid, amount: amt, method, status: "PENDING", createdAt: new Date().toISOString() }); showToast("Đã gửi yêu cầu nhận tiền mặt!"); }
+      closePayoutModal(); await renderRewardsPage(); await refreshHomeStats();
+    }
+
+    // ====== GREEN CHALLENGE (24 LỚP CHUYÊN BÌNH LONG) ======
+    let gcGradeFilter = "ALL";
+    function setGradeFilter(g, btn) {
+      gcGradeFilter = g;
+      document.querySelectorAll(".gc-grade-btn").forEach(b => b.className = "gc-grade-btn rounded-lg bg-white/10 px-3.5 py-2 text-xs font-bold text-emerald-200");
+      btn.className = "gc-grade-btn rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950";
+      renderChallengePage();
+    }
+
+    async function renderChallengePage() {
+      const [allStats, txs] = await Promise.all([computeClassStats(), dbGetAll("transactions")]);
+      const verified = txs.filter(t => t.status === "VERIFIED");
+      const q = (document.getElementById("gc-class-search")?.value || "").toLowerCase();
+      const filtered = allStats.filter(c => (gcGradeFilter === "ALL" || c.grade === gcGradeFilter) && c.name.toLowerCase().includes(q));
+
+      document.getElementById("gc-total-classes").textContent = allStats.length;
+      document.getElementById("gc-total-items").textContent = verified.reduce((s, t) => s + t.qty, 0);
+      document.getElementById("gc-total-kg").textContent = verified.reduce((s, t) => s + t.weight, 0).toFixed(2) + " kg";
+      document.getElementById("gc-total-points").textContent = verified.reduce((s, t) => s + (t.classPoints || 0), 0);
+
+      const crowns = ["👑 HẠNG 1", "🥈 HẠNG 2", "🥉 HẠNG 3"], borders = ["border-green-400 shadow-[0_0_24px_rgba(34,197,94,0.25)]", "border-slate-300/60", "border-amber-500/60"];
+      document.getElementById("gc-podium").innerHTML = filtered.slice(0, 3).map((c, i) => {
+        const un = BADGES.filter(b => b.cond(c, i + 1));
+        return `<div class="glass rounded-2xl border-2 ${borders[i]} p-5 text-center space-y-1.5"><div class="text-xs font-extrabold text-emerald-300">${crowns[i]} ${c.hasDemo ? '<span class="text-amber-300">(DEMO)</span>' : ""}</div><h4 class="text-2xl font-black text-white">${c.name}</h4><div class="text-3xl font-black text-emerald-400">${c.points} <span class="text-xs">điểm</span></div><div class="text-xs text-[#A7F3D0]">${c.items} vật phẩm • ${c.weight} kg</div><div class="flex flex-wrap justify-center gap-1 pt-1">${un.map(b => `<span class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px]">${b.icon} ${b.name}</span>`).join("")}</div></div>`;
+      }).join("");
+
+      const maxPts = Math.max(100, filtered[0]?.points || 0);
+      document.getElementById("gc-leaderboard-list").innerHTML = filtered.map((c, i) => `
+        <div class="rounded-xl border border-emerald-500/20 bg-[#02140E]/75 p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div><strong class="text-emerald-400">#${i + 1}</strong> <strong class="text-white">${c.name}</strong> ${c.hasDemo ? '<span class="text-[10px] text-amber-300">(DEMO)</span>' : ""}</div>
+            <div class="font-bold text-emerald-300 text-xs">${c.points} điểm • ${c.items} vật phẩm • ${c.weight} kg</div>
+          </div>
+          <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-900"><div class="h-full bg-gradient-to-r from-emerald-500 to-green-400" style="width:${Math.min(100, (c.points / maxPts) * 100)}%"></div></div>
+        </div>
+      `).join("");
+
+      const mVal = { items: verified.reduce((s, t) => s + t.qty, 0), devices: verified.filter(t => t.category === "ELECTRONIC_DEVICE").reduce((s, t) => s + t.qty, 0), weight: verified.reduce((s, t) => s + t.weight, 0) };
+      document.getElementById("gc-missions-list").innerHTML = DEFAULT_MISSIONS.map(m => `<div class="rounded-xl bg-[#02140E]/70 p-3 text-xs"><div class="flex justify-between font-bold"><span>${m.title}</span><span>${Math.min(m.target, mVal[m.metric] || 0)}/${m.target} ${m.unit}</span></div></div>`).join("");
+      const un = new Set(); allStats.forEach((c, idx) => BADGES.forEach(b => { if (b.cond(c, idx + 1)) un.add(b.id); }));
+      document.getElementById("gc-badges-grid").innerHTML = BADGES.map(b => `<div class="rounded-xl border p-3 text-xs ${un.has(b.id) ? "border-emerald-400 bg-emerald-500/15" : "border-slate-700 opacity-50"}">${b.icon} <strong>${b.name}</strong><div class="text-[11px]">${b.desc}</div></div>`).join("");
+    }
+
+    async function seedDemoChallenge() {
+      const nowIso = new Date().toISOString();
+      for (const [id, cid, cat, qty, w, pts] of [["TX-DEMO-1", "cls_10t1", "BATTERY", 14, 1.2, 180], ["TX-DEMO-2", "cls_11h", "ELECTRONIC_DEVICE", 4, 1.1, 160], ["TX-DEMO-3", "cls_12t1", "CABLE_ACCESSORY", 10, 0.8, 120], ["TX-DEMO-4", "cls_10e", "ELECTRONIC_COMPONENT", 6, 0.7, 90]]) {
+        await dbPut("transactions", { id, itemCode: "DEMO-" + id, userId: "demo_user", classId: cid, stationId: "DEMO", itemName: "Vật phẩm DEMO", category: cat, qty, weight: w, rewardMode: "GREEN_POINTS", gpAmount: pts / 10, cashAmount: 0, classPoints: pts, status: "VERIFIED", isDemo: true, createdAt: nowIso });
+      }
+      await renderChallengePage(); await refreshHomeStats(); showToast("Đã nạp điểm DEMO minh họa cho 4 lớp!", "warn");
+    }
+    async function clearDemoChallenge() { for (const t of await dbGetAll("transactions")) if (t.isDemo) await dbDelete("transactions", t.id); await renderChallengePage(); await refreshHomeStats(); showToast("Đã xóa dữ liệu DEMO!"); }
+
+    // ====== MAP, ANALYTICS, ADMIN ======
+    let lMap = null, lSchoolLoc = null, lSchoolMarker = null, lStationMarkers = [], lPickerMode = false, lSatellite = false, streetLayer, satLayer;
+    function switchMapView(v) { document.getElementById("interactive-map").classList.toggle("hidden", v === "gmap-embed"); document.getElementById("gmap-embed-frame").classList.toggle("hidden", v !== "gmap-embed"); if (v !== "gmap-embed") setTimeout(() => lMap && lMap.invalidateSize(), 120); }
+    async function geocodeAddressOpen(q) { try { const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1`); if (r.ok) { const d = await r.json(); if (d.features?.[0]) return { lat: d.features[0].geometry.coordinates[1], lng: d.features[0].geometry.coordinates[0] }; } } catch {} return null; }
+    function placeSchoolMarker(loc) { lSchoolLoc = loc; if (lSchoolMarker) lMap.removeLayer(lSchoolMarker); lSchoolMarker = L.marker([loc.lat, loc.lng], { icon: L.divIcon({ className: "", html: `<div class="school-pin">🏫 THPT Chuyên Bình Long</div>`, iconSize: [165, 28], iconAnchor: [82, 14] }) }).addTo(lMap); lSchoolMarker.bindPopup(`<strong>🏫 THPT CHUYÊN BÌNH LONG</strong><br/><a href="${SCHOOL_GMAP_LINK}" target="_blank" style="color:#4ADE80;font-weight:bold;">↗️ Mở link Google Maps Trường</a>`); lMap.setView([loc.lat, loc.lng], 16); }
+    async function initOrRefreshMapPage() {
+      await renderStationsSidebar();
+      if (!lMap) {
+        streetLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 20 });
+        satLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
+        lMap = L.map("interactive-map", { layers: [streetLayer] }).setView([11.65, 106.61], 14);
+        const saved = localStorage.getItem("egr_school_loc");
+        if (saved) placeSchoolMarker(JSON.parse(saved)); else for (const q of ["THPT Chuyên Bình Long", "Phan Bội Châu, Bình Long", "Bình Long, Bình Phước, Vietnam"]) { const loc = await geocodeAddressOpen(q); if (loc) { placeSchoolMarker(loc); break; } }
+        lMap.on("click", (e) => { if (!lPickerMode) return; document.getElementById("st-lat").value = e.latlng.lat.toFixed(6); document.getElementById("st-lng").value = e.latlng.lng.toFixed(6); lPickerMode = false; document.getElementById("map-picker-banner").classList.add("hidden"); showPage("admin"); });
+      }
+      setTimeout(() => { lMap.invalidateSize(); renderStationMarkersOnMap(); }, 180);
+    }
+    function toggleMapLayer() { if (!lMap) return; lSatellite = !lSatellite; if (lSatellite) { lMap.removeLayer(streetLayer); satLayer.addTo(lMap); } else { lMap.removeLayer(satLayer); streetLayer.addTo(lMap); } }
+    async function renderStationMarkersOnMap() { if (!lMap) return; lStationMarkers.forEach(m => lMap.removeLayer(m)); lStationMarkers = []; const f = document.getElementById("map-filter-select").value; (await dbGetAll("stations")).filter(s => f === "ALL" || (s.types || []).includes(f)).forEach(st => { const m = L.marker([Number(st.lat), Number(st.lng)], { icon: L.divIcon({ className: "", html: `<div class="${st.status === "ACTIVE" ? "eco-marker-pulse" : "eco-marker-paused"}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(lMap); m.on("click", () => { document.getElementById("station-detail-panel").classList.remove("hidden"); document.getElementById("sd-code").textContent = st.code; document.getElementById("sd-name").textContent = st.name; document.getElementById("sd-address").textContent = st.address; document.getElementById("sd-directions").href = `https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}`; }); lStationMarkers.push(m); }); }
+    async function renderStationsSidebar() { const stations = await dbGetAll("stations"); document.getElementById("map-stat-active").textContent = stations.filter(s => s.status === "ACTIVE").length; document.getElementById("map-stat-full").textContent = stations.filter(s => s.capacity >= 80).length; document.getElementById("map-stations-list").innerHTML = stations.map(st => `<div onclick='lMap && lMap.setView([${st.lat},${st.lng}],17)' class="cursor-pointer rounded-xl border border-emerald-500/20 bg-[#02140E]/75 p-2.5 text-xs"><strong class="text-white">${st.name}</strong><div class="text-[#A7F3D0]">${st.address}</div></div>`).join("") || `<button onclick="seedDemoStation(true)" class="w-full rounded-xl bg-amber-500/20 p-3 text-xs font-bold text-amber-300">🧪 Tạo trạm DEMO quanh trường</button>`; }
+    function applyMapFilter() { renderStationsSidebar(); renderStationMarkersOnMap(); }
+    function centerMapOnSchool() { switchMapView("interactive"); if (lMap && lSchoolLoc) lMap.setView([lSchoolLoc.lat, lSchoolLoc.lng], 16); }
+    function locateUserGPS() { navigator.geolocation?.getCurrentPosition(p => { if (lMap) lMap.setView([p.coords.latitude, p.coords.longitude], 16); }); }
+    async function searchOnMap() { const q = document.getElementById("map-search-input").value.trim(); if (!q || !lMap) return; const cm = q.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/); if (cm) { const loc = { lat: parseFloat(cm[1]), lng: parseFloat(cm[2]) }; localStorage.setItem("egr_school_loc", JSON.stringify(loc)); placeSchoolMarker(loc); return; } const loc = await geocodeAddressOpen(q); if (loc) lMap.setView([loc.lat, loc.lng], 16); }
+    function activateMapCoordinatePicker() { lPickerMode = true; showPage("map"); switchMapView("interactive"); document.getElementById("map-picker-banner").classList.remove("hidden"); }
+    async function seedDemoStation(refresh = false) { const b = lSchoolLoc || { lat: 11.651, lng: 106.601 }; await dbPut("stations", { id: "st_demo_01", code: "DEMO-01", name: "E-GREEN COLLECTION POINT 01 (DEMO)", address: "Cổng THPT Chuyên Bình Long (DEMO)", status: "ACTIVE", capacity: 65, lat: Number((b.lat + 0.0004).toFixed(6)), lng: Number((b.lng + 0.0004).toFixed(6)), types: ["BATTERY", "CABLE_ACCESSORY", "ELECTRONIC_DEVICE", "ELECTRONIC_COMPONENT"], isDemo: true, updatedAt: new Date().toISOString() }); if (refresh) { await renderStationsSidebar(); await renderStationMarkersOnMap(); } else await renderAllAdminPanels(); }
+    async function saveStationAdmin() { await dbPut("stations", { id: "st_" + Date.now(), code: document.getElementById("st-code").value || "EGC-01", name: document.getElementById("st-name").value, address: document.getElementById("st-addr").value, status: "ACTIVE", capacity: Number(document.getElementById("st-cap").value) || 0, lat: parseFloat(document.getElementById("st-lat").value), lng: parseFloat(document.getElementById("st-lng").value), types: ["BATTERY", "CABLE_ACCESSORY", "ELECTRONIC_DEVICE", "ELECTRONIC_COMPONENT"], updatedAt: new Date().toISOString() }); await renderAllAdminPanels(); showToast("Đã lưu trạm!"); }
+    async function deleteStationAdmin(id) { await dbDelete("stations", id); await renderAllAdminPanels(); }
+    async function addClassAdmin() { const n = document.getElementById("gc-new-class").value.trim(); if (n) { await dbPut("classes", { id: "cls_" + Date.now(), name: n, grade: n.replace("Lớp ", "").slice(0, 2) }); document.getElementById("gc-new-class").value = ""; await renderAllAdminPanels(); await refreshHomeStats(); } }
+    async function deleteClassAdmin(id) { await dbDelete("classes", id); await renderAllAdminPanels(); await refreshHomeStats(); }
+
+    function checkAdminView() { const ok = sessionStorage.getItem("egr_admin_auth") === "1"; document.getElementById("admin-login-box").classList.toggle("hidden", ok); document.getElementById("admin-panel").classList.toggle("hidden", !ok); if (ok) renderAllAdminPanels(); }
+    async function loginAdmin() { const email = document.getElementById("admin-email-input").value.trim(), pass = document.getElementById("admin-pass-input").value; if (email !== "lephamhoanganh1234887@gmail.com" || pass.length < 4) return showToast("Nhập đúng email & mật khẩu (>=4 ký tự).", "error"); const h = await sha256("egr_salt_2026_" + pass), s = localStorage.getItem("egr_admin_pass_sha256"); if (!s) { localStorage.setItem("egr_admin_pass_sha256", h); showToast("Đã tạo mật khẩu Admin!"); } else if (s !== h) return showToast("Sai mật khẩu Admin!", "error"); sessionStorage.setItem("egr_admin_auth", "1"); checkAdminView(); }
+    function logoutAdmin() { sessionStorage.removeItem("egr_admin_auth"); checkAdminView(); }
+    function switchAdminTab(tab, btn) { document.querySelectorAll(".admin-tab-panel").forEach(p => p.classList.add("hidden")); document.getElementById("admin-tab-" + tab).classList.remove("hidden"); document.querySelectorAll(".admin-tab").forEach(b => b.className = "admin-tab rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-emerald-200"); btn.className = "admin-tab rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950"; renderAllAdminPanels(); }
+    async function renderAllAdminPanels() {
+      const [txs, payouts, classes, campaigns, catalog, rates, partners, stations, analyses, audits] = await Promise.all([dbGetAll("transactions"), dbGetAll("cash_payouts"), dbGetAll("classes"), dbGetAll("qr_campaigns"), dbGetAll("vouchers_catalog"), dbGetAll("reward_config"), dbGetAll("partners"), dbGetAll("stations"), dbGetAll("analyses"), dbGetAll("audit_logs")]);
+      const clsMap = Object.fromEntries(classes.map(c => [c.id, c.name]));
+      document.getElementById("adm-tx-tbody").innerHTML = txs.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).map(t => `<tr class="border-t border-emerald-500/15"><td class="p-2 font-mono">${t.id}<br/><span class="text-[10px] text-emerald-400">${t.itemCode}</span></td><td class="p-2">${t.itemName || t.category} x${t.qty}</td><td class="p-2">${clsMap[t.classId] || "-"}</td><td class="p-2">${t.rewardMode || "GREEN_POINTS"}</td><td class="p-2 font-bold text-emerald-300">${t.rewardMode === "CASH" ? (t.cashAmount || 0).toLocaleString("vi-VN") + "đ" : (t.gpAmount || 0) + " GP"}</td><td class="p-2 font-bold">${t.status}</td><td class="p-2 space-x-1">${t.status === "PENDING" ? `<button onclick='approveRewardTx("${t.id}")' class="rounded bg-emerald-500 px-2 py-1 font-bold text-slate-950">Duyệt</button><button onclick='rejectRewardTx("${t.id}")' class="rounded bg-red-500/30 px-2 py-1 text-red-200">Từ chối</button>` : ""}${t.status === "VERIFIED" ? `<button onclick='revokeRewardTx("${t.id}")' class="rounded bg-amber-500/20 px-2 py-1 text-amber-300">Thu hồi</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="7" class="p-4 text-center">Chưa có giao dịch.</td></tr>`;
+      document.getElementById("adm-payout-tbody").innerHTML = payouts.map(p => `<tr class="border-t border-emerald-500/15"><td class="p-2 font-mono">${p.id}</td><td class="p-2">${p.userId}</td><td class="p-2 font-bold text-green-300">${p.amount.toLocaleString("vi-VN")}đ</td><td class="p-2">${p.method}</td><td class="p-2">${p.status}</td><td class="p-2">${p.status === "PENDING" ? `<button onclick='confirmPayoutAdmin("${p.id}")' class="rounded bg-emerald-500 px-2 py-1 font-bold text-slate-950">Xác nhận chi trả</button>` : "✓"}</td></tr>`).join("") || `<tr><td colspan="6" class="p-4 text-center">Chưa có yêu cầu chi trả.</td></tr>`;
+      const bdg = Number(localStorage.getItem("egr_budget_total") || 2000000), committed = txs.filter(t => t.status === "VERIFIED" && t.rewardMode === "CASH").reduce((s, t) => s + (t.cashAmount || 0), 0), paid = payouts.filter(p => p.status === "PAID" && p.method === "DIRECT_SCHOOL").reduce((s, p) => s + p.amount, 0), rem = bdg - committed;
+      document.getElementById("bdg-approved").textContent = bdg.toLocaleString("vi-VN") + "đ"; document.getElementById("bdg-committed").textContent = committed.toLocaleString("vi-VN") + "đ"; document.getElementById("bdg-paid").textContent = paid.toLocaleString("vi-VN") + "đ"; document.getElementById("bdg-remain").textContent = rem.toLocaleString("vi-VN") + "đ"; document.getElementById("bdg-warning").classList.toggle("hidden", rem > bdg * 0.2);
+      const baseOrigin = location.protocol === "file:" ? "https://your-egreen-domain.netlify.app" : location.origin + location.pathname;
+      document.getElementById("adm-campaigns-grid").innerHTML = campaigns.map(c => { const u = `${baseOrigin}?claim=${encodeURIComponent(c.id)}&t=${encodeURIComponent(c.claimToken)}`; return `<div class="glass rounded-2xl p-5 flex gap-4 items-center"><div class="qr-frame">${createQRSvg(u, 110)}</div><div class="flex-1 text-xs space-y-1"><strong class="text-sm text-emerald-300">${c.name}</strong><div>${c.rewardValue} • ${c.issued}/${c.maxClaims}</div><div class="flex gap-1.5 pt-1"><button onclick='downloadQRPng("${u}","${c.id}.png","${c.name}")' class="rounded bg-emerald-500 px-2 py-1 font-bold text-slate-950">PNG</button><button onclick='downloadQRSvg("${u}","${c.id}.svg")' class="rounded border border-emerald-400/40 px-2 py-1 text-emerald-200">SVG</button><button onclick='toggleCampaignStatus("${c.id}")' class="rounded border border-amber-400/40 px-2 py-1 text-amber-300">${c.status === "ACTIVE" ? "Tạm dừng" : "Mở lại"}</button></div></div></div>`; }).join("");
+      document.getElementById("adm-vouchers-list").innerHTML = catalog.map(v => `<div class="flex justify-between rounded bg-[#02140E]/70 px-3 py-2"><span><strong>${v.title}</strong> (${v.cost} GP) • Còn ${v.stock}</span><button onclick='toggleVoucherActive("${v.id}")' class="text-amber-300 underline">${v.active ? "Khóa" : "Mở"}</button></div>`).join("");
+      document.getElementById("adm-rates-list").innerHTML = rates.map(r => `<div class="flex justify-between rounded bg-[#02140E]/70 px-3 py-2"><span>${r.name}: <strong>${r.gp} GP</strong> | <strong>${r.cash.toLocaleString("vi-VN")}đ</strong></span><button onclick='toggleRateActive("${r.id}")' class="text-amber-300 underline">${r.active ? "Tạm ngừng" : "Bật"}</button></div>`).join("");
+      document.getElementById("adm-partners-list").innerHTML = partners.map(p => `<div class="flex justify-between rounded bg-[#02140E]/70 px-3 py-2"><span>🏪 ${p.name} (<code>${p.username}</code>)</span><button onclick='togglePartnerActive("${p.id}")' class="text-amber-300 underline">${p.active ? "Khóa" : "Mở"}</button></div>`).join("");
+      document.getElementById("adm-stations-list").innerHTML = stations.map(s => `<div class="flex justify-between rounded bg-[#02140E]/70 px-3 py-2"><span>${s.code} – ${s.name}</span><button onclick='deleteStationAdmin("${s.id}")' class="text-red-400 underline">Xóa</button></div>`).join("");
+      document.getElementById("admin-classes-list").innerHTML = classes.map(c => `<div class="flex justify-between rounded bg-[#02140E]/70 px-3 py-2"><span>${c.name}</span><button onclick='deleteClassAdmin("${c.id}")' class="text-red-400 underline">Xóa</button></div>`).join("");
+      document.getElementById("admin-table-body").innerHTML = analyses.slice(0, 50).map(a => `<tr class="border-t border-emerald-500/15"><td class="p-2 font-mono">${a.id}</td><td class="p-2">${new Date(a.createdAt).toLocaleString("vi-VN")}</td><td class="p-2">${a.wasteName}</td><td class="p-2">${a.wasteCategory}</td><td class="p-2">${a.verificationStatus}</td></tr>`).join("");
+      document.getElementById("adm-audit-list").innerHTML = audits.sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 30).map(u => `<div class="rounded bg-[#02140E]/70 px-2 py-1">[${new Date(u.at).toLocaleTimeString("vi-VN")}] <strong>${u.action}:</strong> ${u.detail}</div>`).join("");
+    }
+    async function approveRewardTx(txId) {
+      const tx = await dbGet("transactions", txId); if (!tx || tx.status !== "PENDING") return;
+      if (tx.rewardMode === "CASH") { const bdg = Number(localStorage.getItem("egr_budget_total") || 2000000), com = (await dbGetAll("transactions")).filter(t => t.status === "VERIFIED" && t.rewardMode === "CASH").reduce((s, t) => s + (t.cashAmount || 0), 0); if (com + tx.cashAmount > bdg) return showToast("Vượt ngân sách thưởng!", "error"); }
+      const w = await getOrCreateWallet(tx.userId || getParticipantId());
+      if (tx.rewardMode === "CASH") { w.cashAvail += tx.cashAmount; w.cashTotal += tx.cashAmount; await pushEcoNotification("💰 CỘNG TIỀN THƯỞNG", `+${tx.cashAmount.toLocaleString("vi-VN")}đ từ ${tx.itemName}!`, "cash"); }
+      else { w.gpAvail = Number((w.gpAvail + tx.gpAmount).toFixed(2)); w.gpEarned = Number((w.gpEarned + tx.gpAmount).toFixed(2)); await pushEcoNotification("🌱 CHÚC MỪNG!", `+${tx.gpAmount} GREEN POINTS từ ${tx.itemName}!`, "points"); }
+      tx.status = "VERIFIED"; tx.verifiedAt = new Date().toISOString();
+      await Promise.all([dbPut("wallets", w), dbPut("transactions", tx), logAudit("APPROVE_TX", tx.id)]);
+      await renderAllAdminPanels(); await refreshHomeStats(); showToast("Đã duyệt & cộng điểm cho học sinh + lớp!");
+    }
+    async function rejectRewardTx(txId) { const tx = await dbGet("transactions", txId); if (!tx) return; tx.status = "REJECTED"; await dbPut("transactions", tx); await renderAllAdminPanels(); }
+    async function revokeRewardTx(txId) { const reason = prompt("Lý do thu hồi:"); if (!reason) return; const tx = await dbGet("transactions", txId); if (!tx || tx.status !== "VERIFIED") return; const w = await getOrCreateWallet(tx.userId); if (tx.rewardMode === "CASH") w.cashAvail = Math.max(0, w.cashAvail - tx.cashAmount); else w.gpAvail = Math.max(0, Number((w.gpAvail - tx.gpAmount).toFixed(2))); tx.status = "REVOKED"; await Promise.all([dbPut("wallets", w), dbPut("transactions", tx), logAudit("REVOKE_TX", reason)]); await renderAllAdminPanels(); }
+    async function confirmPayoutAdmin(poId) { const po = await dbGet("cash_payouts", poId); if (!po || po.status !== "PENDING") return; const w = await getOrCreateWallet(po.userId); w.cashPending = Math.max(0, w.cashPending - po.amount); w.cashPaid += po.amount; po.status = "PAID"; await Promise.all([dbPut("wallets", w), dbPut("cash_payouts", po)]); await pushEcoNotification("💵 ĐÃ CHI TRẢ", `Đã chi trả ${po.amount.toLocaleString("vi-VN")}đ!`, "cash"); await renderAllAdminPanels(); }
+    async function createCampaignAdmin() { const name = document.getElementById("cmp-name").value.trim(), rewardValue = document.getElementById("cmp-reward").value.trim(); if (!name || !rewardValue) return; await dbPut("qr_campaigns", { id: "CMP-" + Date.now().toString(36).toUpperCase(), name, rewardValue, provider: document.getElementById("cmp-partner").value || "Đối tác", claimToken: genSecureToken(), startAt: document.getElementById("cmp-start").value || "2026-11-27", expiresAt: document.getElementById("cmp-end").value || "2026-12-31", maxClaims: Number(document.getElementById("cmp-max").value) || 500, scans: 0, issued: 0, rejected: 0, status: "ACTIVE" }); await renderAllAdminPanels(); }
+    async function toggleCampaignStatus(id) { const c = await dbGet("qr_campaigns", id); if (c) { c.status = c.status === "ACTIVE" ? "PAUSED" : "ACTIVE"; await dbPut("qr_campaigns", c); await renderAllAdminPanels(); } }
+    function updateBudgetAdmin() { const v = Number(document.getElementById("bdg-input").value); if (v > 0) { localStorage.setItem("egr_budget_total", String(v)); renderAllAdminPanels(); showToast("Đã lưu ngân sách!"); } }
+    async function createVoucherCatalogAdmin() { const title = document.getElementById("vc-title").value.trim(), value = document.getElementById("vc-value").value.trim(); if (!title || !value) return; await dbPut("vouchers_catalog", { id: "vc_" + Date.now(), title, value, cost: Number(document.getElementById("vc-cost").value) || 10, provider: document.getElementById("vc-provider").value || "Đối tác", condition: "Áp dụng tại đối tác", expiry: document.getElementById("vc-expiry").value || "2026-12-31", stock: Number(document.getElementById("vc-stock").value) || 50, active: true }); await renderAllAdminPanels(); }
+    async function toggleVoucherActive(id) { const v = await dbGet("vouchers_catalog", id); if (v) { v.active = !v.active; await dbPut("vouchers_catalog", v); await renderAllAdminPanels(); } }
+    async function addRewardRateAdmin() { const name = document.getElementById("rc-name").value.trim(); if (!name) return; await dbPut("reward_config", { id: "r_" + Date.now(), name, category: document.getElementById("rc-cat").value, gp: Number(document.getElementById("rc-gp").value) || 1, cash: Number(document.getElementById("rc-cash").value) || 2000, rule: "Kiểm định tại trạm", active: true }); await renderAllAdminPanels(); }
+    async function toggleRateActive(id) { const r = await dbGet("reward_config", id); if (r) { r.active = !r.active; await dbPut("reward_config", r); await renderAllAdminPanels(); } }
+    async function addPartnerAdmin() { const name = document.getElementById("pn-name").value.trim(), username = document.getElementById("pn-user").value.trim(), pass = document.getElementById("pn-pass").value; if (!name || !username || !pass) return; await dbPut("partners", { id: "pt_" + Date.now(), name, address: document.getElementById("pn-addr").value, username, passHash: await sha256("egr_partner_" + pass), active: true }); await renderAllAdminPanels(); }
+    async function togglePartnerActive(id) { const p = await dbGet("partners", id); if (p) { p.active = !p.active; await dbPut("partners", p); await renderAllAdminPanels(); } }
+
+    let lChart, pChart, bChart;
+    async function renderAnalytics() {
+      const rows = await dbGetAll("analyses"), cats = { BATTERY: 0, CABLE_ACCESSORY: 0, ELECTRONIC_DEVICE: 0, ELECTRONIC_COMPONENT: 0, OTHER: 0 };
+      rows.forEach(r => { if (r.wasteCategory in cats) cats[r.wasteCategory]++; });
+      document.getElementById("mom-analysis-text").textContent = `Tổng ${rows.length} vật phẩm từ ${new Set(rows.map(r => r.userId)).size} người tham gia (Asia/Ho_Chi_Minh).`;
+      Chart.defaults.color = "#A7F3D0";
+      if (lChart) lChart.destroy(); lChart = new Chart(document.getElementById("lineChart"), { type: "line", data: { labels: ["Hiện tại"], datasets: [{ label: "Người tham gia", data: [new Set(rows.map(r => r.userId)).size], borderColor: "#22C55E" }] } });
+      if (pChart) pChart.destroy(); pChart = new Chart(document.getElementById("pieChart"), { type: "pie", data: { labels: ["Pin & Sạc DP", "Dây sạc", "Thiết bị", "Linh kiện", "Khác"], datasets: [{ data: Object.values(cats), backgroundColor: ["#22C55E", "#10B981", "#06B6D4", "#F59E0B", "#64748B"] }] } });
+      if (bChart) bChart.destroy(); bChart = new Chart(document.getElementById("barChart"), { type: "bar", data: { labels: ["Tổng hợp"], datasets: [{ label: "Pin", data: [cats.BATTERY], backgroundColor: "#22C55E" }, { label: "Thiết bị", data: [cats.ELECTRONIC_DEVICE], backgroundColor: "#06B6D4" }] } });
+    }
+    async function exportCSV() { const rows = await dbGetAll("analyses"), csv = "\uFEFFID,Thoi gian,Vat the,Nhom,Trang thai\n" + rows.map(r => `${r.id},"${new Date(r.createdAt).toLocaleString("vi-VN")}","${r.wasteName}",${r.wasteCategory},${r.verificationStatus}`).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })); a.download = "egreen-cbl-report.csv"; a.click(); }
+    function openSettingsModal() { document.getElementById("cfg-ai-mode").value = localStorage.getItem("egr_ai_mode") || "local"; document.getElementById("cfg-ai-key").value = localStorage.getItem("egr_ai_key") || ""; document.getElementById("cfg-sb-url").value = localStorage.getItem("egr_sb_url") || ""; document.getElementById("cfg-sb-key").value = localStorage.getItem("egr_sb_key") || ""; document.getElementById("settings-modal").classList.remove("hidden"); document.getElementById("settings-modal").classList.add("flex"); }
+    function closeSettingsModal() { document.getElementById("settings-modal").classList.add("hidden"); document.getElementById("settings-modal").classList.remove("flex"); }
+    function saveSettings() { localStorage.setItem("egr_ai_mode", document.getElementById("cfg-ai-mode").value); localStorage.setItem("egr_ai_key", document.getElementById("cfg-ai-key").value.trim()); localStorage.setItem("egr_sb-url", document.getElementById("cfg-sb-url").value.trim()); localStorage.setItem("egr_sb-key", document.getElementById("cfg-sb-key").value.trim()); closeSettingsModal(); initQuickAIModeUI(); showToast("Đã lưu cài đặt!"); }
+
+    (async function boot() {
+      await openDB(); await ensureClassesAndDefaults(); await registerServiceWorker(); await refreshHomeStats();
+      const params = new URLSearchParams(location.search);
+      if (params.get("claim") && params.get("t")) { openRewardsTab("qr-scan"); await claimCampaignVoucher(params.get("claim"), params.get("t")); }
+      else if (params.get("voucher")) { openRewardsTab("my-vouchers"); openVoucherById(params.get("voucher")); }
+    })();
+  </script>
+</body>
+</html>
+```
+
